@@ -240,7 +240,7 @@ void MainWindow::showAbout()
 {
     QMessageBox::about(
         this, tr("About QTerm2"),
-        tr("<h3>QTerm2 v1.1.13</h3>"
+        tr("<h3>QTerm2 v1.1.4</h3>"
            "<p>A Linux terminal inspired by iTerm2, with an integrated SSH session manager.</p>"
            "<p>xterm-256color emulator with 24-bit color, tabs, split panes, scrollback, search, and OpenSSH keys.</p>"
            "<p>Qt %1 · C++17 · OpenSSH</p>")
