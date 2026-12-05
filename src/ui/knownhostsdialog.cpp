@@ -37,14 +37,14 @@ KnownHostsDialog::KnownHostsDialog(const QString &path, QWidget *parent)
 
     m_filter = new QLineEdit(this);
     m_filter->setObjectName(QStringLiteral("KnownHostsFilter"));
-    m_filter->setPlaceholderText(tr("Filtrar por host, tipo de clave o comentario…"));
+    m_filter->setPlaceholderText(tr("Filter by host, key type, or comment…"));
     m_filter->setClearButtonEnabled(true);
     layout->addWidget(m_filter);
 
     m_table = new QTableWidget(0, 5, this);
     m_table->setObjectName(QStringLiteral("KnownHostsTable"));
-    m_table->setHorizontalHeaderLabels({ tr("Línea"), tr("Hosts"), tr("Tipo"),
-                                         tr("Clave"), tr("Comentario") });
+    m_table->setHorizontalHeaderLabels({ tr("Line"), tr("Hosts"), tr("Type"),
+                                         tr("Clave"), tr("Comment") });
     m_table->verticalHeader()->setVisible(false);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -62,13 +62,13 @@ KnownHostsDialog::KnownHostsDialog(const QString &path, QWidget *parent)
     m_status->setObjectName(QStringLiteral("KnownHostsStatus"));
     bottom->addWidget(m_status, 1);
 
-    auto *remove = new QPushButton(tr("Eliminar seleccionadas"), this);
+    auto *remove = new QPushButton(tr("Delete seleccionadas"), this);
     remove->setObjectName(QStringLiteral("RemoveKnownHostsButton"));
     bottom->addWidget(remove);
     layout->addLayout(bottom);
 
     auto *box = new QDialogButtonBox(QDialogButtonBox::Close, this);
-    box->button(QDialogButtonBox::Close)->setText(tr("Cerrar"));
+    box->button(QDialogButtonBox::Close)->setText(tr("Close"));
     layout->addWidget(box);
 
     connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -103,11 +103,11 @@ void KnownHostsDialog::reload()
     }
     m_table->resizeRowsToContents();
 
-    QString message = tr("%1 entradas · %2").arg(m_entries.size()).arg(m_path);
+    QString message = tr("%1 entries · %2").arg(m_entries.size()).arg(m_path);
     if (!error.isEmpty())
         message = error;
     else if (!document.warnings.isEmpty())
-        message += tr(" · %1 avisos").arg(document.warnings.size());
+        message += tr(" · %1 warnings").arg(document.warnings.size());
     m_status->setText(message);
     applyFilter(m_filter->text());
 }
@@ -132,15 +132,14 @@ void KnownHostsDialog::removeSelected()
     for (const QModelIndex &index : m_table->selectionModel()->selectedRows())
         lines.insert(m_entries.at(index.row()).line);
     if (lines.isEmpty()) {
-        QMessageBox::information(this, tr("Sin selección"),
-                                 tr("Selecciona una o más entradas para eliminarlas."));
+        QMessageBox::information(this, tr("No selection"),
+                                 tr("Select one or more entries to delete."));
         return;
     }
 
     const auto answer = QMessageBox::question(
-        this, tr("Eliminar entradas de known_hosts"),
-        tr("Se eliminarán %1 entradas. La próxima conexión volverá a pedir "
-           "confirmación para esos hosts.\n\n¿Continuar?")
+        this, tr("Delete known_hosts entries"),
+        tr("%1 entries will be removed. The next connection will ask for confirmation for those hosts.\n\nContinue?")
             .arg(lines.size()),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes)
@@ -148,7 +147,7 @@ void KnownHostsDialog::removeSelected()
 
     QString error;
     if (!qterm2::ssh::removeKnownHostLines(m_path, lines, &error)) {
-        QMessageBox::warning(this, tr("No se pudo actualizar known_hosts"), error);
+        QMessageBox::warning(this, tr("Could not update known_hosts"), error);
         return;
     }
     reload();

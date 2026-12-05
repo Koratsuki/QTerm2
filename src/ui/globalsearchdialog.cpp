@@ -27,7 +27,7 @@ GlobalSearchDialog::GlobalSearchDialog(const QVector<GlobalSearchTarget> &target
 
     m_edit = new QLineEdit(this);
     m_edit->setObjectName(QStringLiteral("GlobalSearchEdit"));
-    m_edit->setPlaceholderText(tr("Texto a buscar en el scrollback de todas las pestañas…"));
+    m_edit->setPlaceholderText(tr("Text to search in all tabs scrollback…"));
     m_edit->setClearButtonEnabled(true);
     layout->addWidget(m_edit);
 
@@ -37,12 +37,12 @@ GlobalSearchDialog::GlobalSearchDialog(const QVector<GlobalSearchTarget> &target
     m_list->setSelectionMode(QAbstractItemView::SingleSelection);
     layout->addWidget(m_list, 1);
 
-    m_hint = new QLabel(tr("Escribe para buscar · Enter para ir al resultado"), this);
+    m_hint = new QLabel(tr("Type to search · Enter to go to result"), this);
     m_hint->setObjectName(QStringLiteral("GlobalSearchHint"));
     layout->addWidget(m_hint);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
-    buttons->button(QDialogButtonBox::Close)->setText(tr("Cerrar"));
+    buttons->button(QDialogButtonBox::Close)->setText(tr("Close"));
     layout->addWidget(buttons);
 
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -62,7 +62,7 @@ void GlobalSearchDialog::updateResults(const QString &text)
     m_line = -1;
 
     if (m_query.isEmpty()) {
-        m_hint->setText(tr("Escribe para buscar · Enter para ir al resultado"));
+        m_hint->setText(tr("Type to search · Enter to go to result"));
         return;
     }
 
@@ -82,7 +82,7 @@ void GlobalSearchDialog::updateResults(const QString &text)
                 preview = preview.left(157) + QStringLiteral("…");
 
             auto *item = new QListWidgetItem(
-                QStringLiteral("%1 · línea %2 — %3").arg(target.label).arg(line + 1).arg(preview),
+                QStringLiteral("%1 · line %2 — %3").arg(target.label).arg(line + 1).arg(preview),
                 m_list);
             item->setData(Qt::UserRole, targetIndex);
             item->setData(Qt::UserRole + 1, line);
@@ -100,13 +100,13 @@ void GlobalSearchDialog::updateResults(const QString &text)
         m_list->setCurrentRow(0);
 
     if (matches == 0) {
-        m_hint->setText(tr("Sin coincidencias · Esc para cerrar"));
+        m_hint->setText(tr("No matches · Esc to close"));
     } else if (truncated) {
-        m_hint->setText(tr("%1 resultados (limitado a %2) · Enter para ir al resultado")
+        m_hint->setText(tr("%1 results (limited to %2) · Enter to go to result")
                             .arg(matches)
                             .arg(kMaxResults));
     } else {
-        m_hint->setText(tr("%1 coincidencias en %2 pestañas · Enter para ir al resultado")
+        m_hint->setText(tr("%1 matches in %2 tabs · Enter to go to result")
                             .arg(matches)
                             .arg(m_targets.size()));
     }

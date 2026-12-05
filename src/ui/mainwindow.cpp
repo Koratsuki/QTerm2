@@ -106,6 +106,7 @@ MainWindow::MainWindow(qterm2::ApplicationContext *context, QWidget *parent)
     connect(m_sidebar, &Sidebar::installKeyRequested, this, &MainWindow::installPublicKey);
     connect(m_sidebar, &Sidebar::copyCommandRequested, this, &MainWindow::copyCommand);
     connect(m_sidebar, &Sidebar::newSshRequested, this, &MainWindow::promptNewSession);
+    connect(m_sidebar, &Sidebar::newTelnetRequested, this, &MainWindow::promptNewTelnetSession);
     connect(m_sidebar, &Sidebar::newLocalRequested, this, &MainWindow::newLocalTab);
     connect(m_sidebar, &Sidebar::hideRequested, this, [this] { setSidebarVisible(false); });
 
@@ -183,7 +184,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
         if (running > 0) {
             const auto answer = QMessageBox::question(
                 this, tr("Close QTerm2"),
-                tr("There is %1 active sessions. ¿Close anyway?").arg(running),
+                tr("There are %1 active sessions. Close anyway?").arg(running),
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
             if (answer != QMessageBox::Yes) {
                 event->ignore();
@@ -235,7 +236,7 @@ void MainWindow::buildUi()
     searchLayout->setSpacing(7);
 
     m_searchEdit = new QLineEdit(m_searchBar);
-    m_searchEdit->setPlaceholderText(tr("Buscar en la terminal…"));
+    m_searchEdit->setPlaceholderText(tr("Search in terminal…"));
     m_searchEdit->setClearButtonEnabled(true);
     m_searchEdit->setMaximumWidth(430);
     searchLayout->addWidget(m_searchEdit);
@@ -253,7 +254,7 @@ void MainWindow::buildUi()
     nextButton->setToolTip(tr("Coincidencia siguiente (F3)"));
     auto *closeButton = new QToolButton(m_searchBar);
     closeButton->setText(QStringLiteral("\u2715"));
-    closeButton->setToolTip(tr("Cerrar búsqueda (Esc)"));
+    closeButton->setToolTip(tr("Close search (Esc)"));
     searchLayout->addWidget(prevButton);
     searchLayout->addWidget(nextButton);
     searchLayout->addWidget(closeButton);
@@ -280,14 +281,17 @@ void MainWindow::buildUi()
     rightLayout->addWidget(m_stack, 1);
 
     auto *corner = new QToolButton(m_tabs);
+    corner->setObjectName(QStringLiteral("SidebarIconButton"));
     corner->setText(QStringLiteral("+"));
-    corner->setToolTip(tr("Nueva pestaña"));
+    corner->setToolTip(tr("New tab"));
     corner->setPopupMode(QToolButton::InstantPopup);
+    corner->setAutoRaise(true);
     auto *cornerMenu = new QMenu(corner);
-    cornerMenu->addAction(tr("Nueva terminal local"), this, &MainWindow::newLocalTab);
-    auto *connMenu = cornerMenu->addMenu(tr("Nueva conexión"));
+    cornerMenu->addAction(tr("New terminal"), this, &MainWindow::newLocalTab);
+    auto *connMenu = cornerMenu->addMenu(tr("New connection"));
     connMenu->addAction(tr("SSH"), this, &MainWindow::promptNewSession);
     connMenu->addAction(tr("Telnet"), this, [this]() {
+        // Pre-fill a Telnet session so the dialog opens with the right type/port.
         Session s = Session::makeLocal();
         s.type = Session::Type::Telnet;
         s.name = tr("Telnet");
@@ -327,10 +331,10 @@ void MainWindow::buildUi()
         if (index < 0)
             return;
         QMenu menu(this);
-        menu.addAction(tr("Dividir a la derecha"), this, [this]() { splitActive(Qt::Horizontal); });
-        menu.addAction(tr("Dividir abajo"), this, [this]() { splitActive(Qt::Vertical); });
+        menu.addAction(tr("Split right"), this, [this]() { splitActive(Qt::Horizontal); });
+        menu.addAction(tr("Split down"), this, [this]() { splitActive(Qt::Vertical); });
         menu.addSeparator();
-        menu.addAction(tr("Duplicar pestaña"), this, [this, index]() {
+        menu.addAction(tr("Duplicate tab"), this, [this, index]() {
             auto *pane = qobject_cast<TerminalPane *>(m_tabs->widget(index));
             if (!pane)
                 return;
@@ -340,7 +344,7 @@ void MainWindow::buildUi()
             else
                 addSessionTab(s);
         });
-        menu.addAction(tr("Renombrar sesión…"), this, [this, index]() {
+        menu.addAction(tr("Rename session…"), this, [this, index]() {
             auto *pane = qobject_cast<TerminalPane *>(m_tabs->widget(index));
             if (!pane)
                 return;
@@ -348,7 +352,7 @@ void MainWindow::buildUi()
             if (m_store && m_store->contains(s.id))
                 promptEditSession(s.id);
             else
-                statusBar()->showMessage(tr("Solo se pueden renombrar sesiones guardadas."), 3000);
+                statusBar()->showMessage(tr("Only saved sessions can be renamed."), 3000);
         });
         menu.addSeparator();
         menu.addAction(tr("Reconnect"), this, [this, index]() {
@@ -356,10 +360,10 @@ void MainWindow::buildUi()
                 QString error;
                 if (!pane->restartActive(&error)) {
                     statusBar()->showMessage(
-                        tr("Reconexión fallida: %1").arg(error), 5000);
+                        tr("Reconnection failed: %1").arg(error), 5000);
                 } else {
                     statusBar()->showMessage(
-                        tr("Reconectando a %1…").arg(pane->session().displayTarget()),
+                        tr("Reconnecting to %1…").arg(pane->session().displayTarget()),
                         3000);
                 }
             }
@@ -369,7 +373,7 @@ void MainWindow::buildUi()
 
         const bool hasOther = m_tabs->count() > 1;
         const bool hasRight = index < m_tabs->count() - 1;
-        QAction *closeOthers = menu.addAction(tr("Cerrar otras pestañas"), this, [this, index]() {
+        QAction *closeOthers = menu.addAction(tr("Close other tabs"), this, [this, index]() {
             const bool prevConfirm = m_confirmClose;
             m_confirmClose = false;
             for (int i = m_tabs->count() - 1; i >= 0; --i) {
@@ -379,7 +383,7 @@ void MainWindow::buildUi()
             m_confirmClose = prevConfirm;
         });
         closeOthers->setEnabled(hasOther);
-        QAction *closeRight = menu.addAction(tr("Cerrar pestañas a la derecha"), this, [this, index]() {
+        QAction *closeRight = menu.addAction(tr("Close tabs to the right"), this, [this, index]() {
             const bool prevConfirm = m_confirmClose;
             m_confirmClose = false;
             for (int i = m_tabs->count() - 1; i > index; --i)
@@ -388,7 +392,7 @@ void MainWindow::buildUi()
         });
         closeRight->setEnabled(hasRight);
         menu.addSeparator();
-        menu.addAction(tr("Cerrar"), this, [this, index]() { closeTabAt(index, true); });
+        menu.addAction(tr("Close"), this, [this, index]() { closeTabAt(index, true); });
         menu.exec(m_tabs->tabBar()->mapToGlobal(pos));
     });
     connect(m_tabs, &QTabWidget::tabCloseRequested, this, [this](int index) {
@@ -451,7 +455,8 @@ QWidget *MainWindow::buildWelcomePage()
     logoFont.setPointSize(36);
     logoFont.setBold(true);
     logo->setFont(logoFont);
-    logo->setStyleSheet(QStringLiteral("color: #60a5fa;"));
+    // Use the accent role so the welcome mark follows the active theme.
+    logo->setStyleSheet(QStringLiteral("color: palette(link);"));
     logo->setAlignment(Qt::AlignHCenter);
     layout->addWidget(logo);
 
@@ -464,7 +469,7 @@ QWidget *MainWindow::buildWelcomePage()
     layout->addWidget(title);
 
     auto *subtitle = new QLabel(
-        tr("Terminal xterm-256color · SSH session manager · Tabs and panes"), page);
+        tr("xterm-256color terminal · SSH session manager · Tabs and panes"), page);
     subtitle->setObjectName(QStringLiteral("Hint"));
     subtitle->setAlignment(Qt::AlignHCenter);
     layout->addWidget(subtitle);
@@ -474,10 +479,10 @@ QWidget *MainWindow::buildWelcomePage()
     auto *buttons = new QHBoxLayout;
     buttons->setSpacing(10);
     buttons->addStretch(1);
-    auto *localButton = new QPushButton(tr("Nueva terminal local"), page);
+    auto *localButton = new QPushButton(tr("New terminal"), page);
     localButton->setDefault(true);
-    auto *sshButton = new QPushButton(tr("Nueva conexión SSH"), page);
-    auto *sessionsButton = new QPushButton(tr("Mostrar sesiones"), page);
+    auto *sshButton = new QPushButton(tr("New connection"), page);
+    auto *sessionsButton = new QPushButton(tr("Show sessions"), page);
     buttons->addWidget(localButton);
     buttons->addWidget(sshButton);
     buttons->addWidget(sessionsButton);
@@ -486,9 +491,8 @@ QWidget *MainWindow::buildWelcomePage()
 
     layout->addSpacing(24);
     auto *hints = new QLabel(tr(
-        "Ctrl+B  panel lateral      Ctrl+Shift+D  dividir a la derecha      "
-        "Ctrl+Shift+E  dividir abajo\n"
-        "Ctrl+Shift+F  buscar      Ctrl+T  nueva terminal      Ctrl+W  cerrar pestaña"), page);
+        "Ctrl+B  sidebar      Ctrl+Shift+D  split right      Ctrl+Shift+E  split down\n"
+        "Ctrl+Shift+F  search      Ctrl+T  new terminal      Ctrl+W  close tab"), page);
     hints->setObjectName(QStringLiteral("Hint"));
     hints->setAlignment(Qt::AlignHCenter);
     QFont hintFont = hints->font();
@@ -500,6 +504,7 @@ QWidget *MainWindow::buildWelcomePage()
     layout->addStretch(3);
 
     connect(localButton, &QPushButton::clicked, this, &MainWindow::newLocalTab);
+    // "New connection" defaults to SSH; specific types are available from menus.
     connect(sshButton, &QPushButton::clicked, this, &MainWindow::promptNewSession);
     connect(sessionsButton, &QPushButton::clicked, this, [this] { setSidebarVisible(true); });
 
@@ -523,45 +528,36 @@ void MainWindow::buildActions()
         return action;
     };
 
-    add(QStringLiteral("newLocal"), tr("Nueva terminal local"),
+    add(QStringLiteral("newLocal"), tr("New terminal"),
         { QKeySequence(QStringLiteral("Ctrl+T")) }, [this] { newLocalTab(); });
-    add(QStringLiteral("newSsh"), tr("Nueva conexión SSH…"),
+    add(QStringLiteral("newSsh"), tr("New SSH connection…"),
         { QKeySequence(QStringLiteral("Ctrl+Shift+N")) }, [this] { promptNewSession(); });
-    add(QStringLiteral("newTelnet"), tr("Nueva conexión Telnet…"), {}, [this] {
-        Session s = Session::makeLocal();
-        s.type = Session::Type::Telnet;
-        s.name = tr("Telnet");
-        s.port = 23;
-        SessionDialog dlg(s, m_store ? m_store->groups() : QStringList(), this);
-        if (dlg.exec() == QDialog::Accepted && m_store) {
-            Session result = dlg.resultSession();
-            if (m_store->addSession(result))
-                connectSession(result.id);
-        }
+    add(QStringLiteral("newTelnet"), tr("New Telnet connection…"), {}, [this] {
+        promptNewTelnetSession();
     });
-    add(QStringLiteral("importSshConfig"), tr("Importar desde ~/.ssh/config…"), {},
+    add(QStringLiteral("importSshConfig"), tr("Import from ~/.ssh/config…"), {},
         [this] { importSshConfig(); });
-    add(QStringLiteral("exportSshConfig"), tr("Exportar a ~/.ssh/config…"), {},
+    add(QStringLiteral("exportSshConfig"), tr("Export to ~/.ssh/config…"), {},
         [this] { exportSshConfig(); });
-    add(QStringLiteral("knownHosts"), tr("Ver known_hosts…"), {},
+    add(QStringLiteral("knownHosts"), tr("View known_hosts…"), {},
         [this] { showKnownHosts(); });
-    add(QStringLiteral("sshAgent"), tr("Agente SSH…"), {},
+    add(QStringLiteral("sshAgent"), tr("SSH Agent…"), {},
         [this] { showSshAgent(); });
     add(QStringLiteral("snippets"), tr("Snippets…"),
         { QKeySequence(QStringLiteral("Ctrl+Shift+S")) },
         [this] { showSnippets(); });
-    add(QStringLiteral("tunnels"), tr("Túneles SSH…"), {},
+    add(QStringLiteral("tunnels"), tr("SSH Tunnels…"), {},
         [this] { showTunnels(); });
-    add(QStringLiteral("sftp"), tr("Explorador SFTP…"), {},
+    add(QStringLiteral("sftp"), tr("SFTP Explorer…"), {},
         [this] { showSftp(); });
-    add(QStringLiteral("networkDiscovery"), tr("Descubrimiento de red…"), {},
+    add(QStringLiteral("networkDiscovery"), tr("Network Discovery…"), {},
         [this] { showNetworkDiscovery(); });
-    add(QStringLiteral("closeTab"), tr("Cerrar pestaña"),
+    add(QStringLiteral("closeTab"), tr("Close tab"),
         { QKeySequence(QStringLiteral("Ctrl+W")) }, [this] { closeTabAt(m_tabs->currentIndex(), true); });
-    add(QStringLiteral("closePane"), tr("Cerrar panel dividido"),
+    add(QStringLiteral("closePane"), tr("Close split panel"),
         { QKeySequence(QStringLiteral("Ctrl+Shift+W")) }, [this] { closeCurrentPane(); });
 
-    add(QStringLiteral("copy"), tr("Copiar"),
+    add(QStringLiteral("copy"), tr("Copy"),
         { QKeySequence(QStringLiteral("Ctrl+Shift+C")) }, [this] {
         if (TerminalWidget *term = activeTerminal()) {
             if (!term->selectedText().isEmpty()) {
@@ -570,7 +566,7 @@ void MainWindow::buildActions()
             }
         }
     });
-    add(QStringLiteral("paste"), tr("Pegar"),
+    add(QStringLiteral("paste"), tr("Paste"),
         { QKeySequence(QStringLiteral("Ctrl+Shift+V")) }, [this] {
         if (TerminalWidget *term = activeTerminal())
             term->pasteClipboard();
@@ -581,7 +577,7 @@ void MainWindow::buildActions()
             term->selectAll();
     });
 
-    add(QStringLiteral("search"), tr("Buscar en la terminal…"),
+    add(QStringLiteral("search"), tr("Search in terminal…"),
         { QKeySequence(QStringLiteral("Ctrl+Shift+F")) }, [this] {
         if (m_searchBar->isVisible())
             hideSearch();
@@ -612,10 +608,10 @@ void MainWindow::buildActions()
             term->resetTerminal();
     });
 
-    add(QStringLiteral("splitRight"), tr("Dividir a la derecha"),
+    add(QStringLiteral("splitRight"), tr("Split right"),
         { QKeySequence(QStringLiteral("Ctrl+Shift+D")) },
         [this] { splitActive(Qt::Horizontal); });
-    add(QStringLiteral("splitDown"), tr("Dividir abajo"),
+    add(QStringLiteral("splitDown"), tr("Split down"),
         { QKeySequence(QStringLiteral("Ctrl+Shift+E")) },
         [this] { splitActive(Qt::Vertical); });
 
@@ -625,18 +621,18 @@ void MainWindow::buildActions()
     add(QStringLiteral("zoomOut"), tr("Zoom out"),
         { QKeySequence::ZoomOut, QKeySequence(QStringLiteral("Ctrl+-")) },
         [this] { adjustFontSize(-1); });
-    add(QStringLiteral("zoomReset"), tr("Tamaño normal"),
+    add(QStringLiteral("zoomReset"), tr("Actual size"),
         { QKeySequence(QStringLiteral("Ctrl+0")) }, [this] { resetFontSize(); });
 
     m_toggleSidebarAction = add(QStringLiteral("toggleSidebar"),
-                                tr("Sesiones"),
+                                tr("Toggle sidebar"),
                                 { QKeySequence(QStringLiteral("Ctrl+B")) },
                                 [this] { setSidebarVisible(!m_sidebarVisible); },
                                 true, m_sidebarVisible);
     m_toggleSidebarAction->setObjectName(QStringLiteral("ToggleSidebarAction"));
-    m_toggleSidebarAction->setToolTip(tr("Mostrar u ocultar el panel de sesiones (Ctrl+B)"));
+    m_toggleSidebarAction->setToolTip(tr("Show or hide the sidebar (Ctrl+B)"));
 
-    m_darkThemeAction = add(QStringLiteral("darkTheme"), tr("Tema oscuro"), {},
+    m_darkThemeAction = add(QStringLiteral("darkTheme"), tr("Dark theme"), {},
                             [this] { applyTheme(); }, true, m_darkTheme);
     // The theme action is wired through toggled below so that its state is the
     // source of truth.
@@ -645,7 +641,7 @@ void MainWindow::buildActions()
         applyTheme();
     });
 
-    add(QStringLiteral("fullscreen"), tr("Pantalla completa"),
+    add(QStringLiteral("fullscreen"), tr("Full screen"),
         { QKeySequence(Qt::Key_F11) }, [this] {
         if (isFullScreen()) {
             showNormal();
@@ -657,18 +653,18 @@ void MainWindow::buildActions()
         { QKeySequence(QStringLiteral("Ctrl+Shift+P")),
           QKeySequence(QStringLiteral("Ctrl+K")) },
         [this] { showCommandPalette(); });
-    add(QStringLiteral("prefs"), tr("Preferencias…"),
+    add(QStringLiteral("prefs"), tr("Preferences…"),
         { QKeySequence(QStringLiteral("Ctrl+,")) }, [this] { showPreferences(); });
     add(QStringLiteral("quit"), tr("Quit"), { QKeySequence::Quit },
         [this] { close(); });
 
-    add(QStringLiteral("nextTab"), tr("Pestaña siguiente"),
+    add(QStringLiteral("nextTab"), tr("Next tab"),
         { QKeySequence(QStringLiteral("Ctrl+Tab")) }, [this] { nextTab(1); });
-    add(QStringLiteral("prevTab"), tr("Pestaña anterior"),
+    add(QStringLiteral("prevTab"), tr("Previous tab"),
         { QKeySequence(QStringLiteral("Ctrl+Shift+Tab")) }, [this] { nextTab(-1); });
 
-    add(QStringLiteral("about"), tr("Acerca de QTerm2"), {}, [this] { showAbout(); });
-    add(QStringLiteral("shortcuts"), tr("Atajos de teclado"), {}, [this] { showShortcuts(); });
+    add(QStringLiteral("about"), tr("About QTerm2"), {}, [this] { showAbout(); });
+    add(QStringLiteral("shortcuts"), tr("Keyboard shortcuts"), {}, [this] { showShortcuts(); });
 
     // Ctrl+1..9 selects a tab directly.
     for (int i = 1; i <= 9; ++i) {
@@ -782,7 +778,16 @@ void MainWindow::buildToolbar()
     toolbar->setIconSize(QSize(16, 16));
     toolbar->setToolButtonStyle(Qt::ToolButtonTextOnly);
 
-    toolbar->addWidget(toolbarButton(m_toggleSidebarAction, QStringLiteral("\u2630"), toolbar));
+    auto *sidebarToggleButton = new QToolButton(toolbar);
+    sidebarToggleButton->setText(QStringLiteral("\u2630"));
+    sidebarToggleButton->setToolTip(m_toggleSidebarAction->toolTip());
+    sidebarToggleButton->setCheckable(true);
+    sidebarToggleButton->setChecked(m_toggleSidebarAction->isChecked());
+    sidebarToggleButton->setAutoRaise(true);
+    sidebarToggleButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    connect(sidebarToggleButton, &QToolButton::clicked, m_toggleSidebarAction, &QAction::trigger);
+    connect(m_toggleSidebarAction, &QAction::toggled, sidebarToggleButton, &QToolButton::setChecked);
+    toolbar->addWidget(sidebarToggleButton);
     toolbar->addSeparator();
     toolbar->addWidget(toolbarButton(m_actions.value(QStringLiteral("splitRight")),
                                      QStringLiteral("\u25eb"), toolbar));
@@ -841,7 +846,7 @@ void MainWindow::applyTerminalAppearance()
 void MainWindow::updateZoomHint()
 {
     if (m_statusRight) {
-        m_statusRight->setText(tr("xterm-256color · UTF-8 · %1 pt · Ctrl+B panel")
+        m_statusRight->setText(tr("xterm-256color · UTF-8 · %1 pt · Ctrl+B sidebar")
                                    .arg(m_fontSize));
     }
 }
@@ -854,7 +859,7 @@ void MainWindow::adjustFontSize(int delta)
     m_fontSize = value;
     m_settings->setValue(QStringLiteral("terminal/fontSize"), m_fontSize);
     applyTerminalAppearance();
-    statusBar()->showMessage(tr("Tamaño de fuente: %1 pt").arg(m_fontSize), 1400);
+    statusBar()->showMessage(tr("Font size: %1 pt").arg(m_fontSize), 1400);
 }
 
 void MainWindow::resetFontSize()
@@ -862,7 +867,7 @@ void MainWindow::resetFontSize()
     m_fontSize = 11;
     m_settings->setValue(QStringLiteral("terminal/fontSize"), m_fontSize);
     applyTerminalAppearance();
-    statusBar()->showMessage(tr("Tamaño de fuente restaurado"), 1400);
+    statusBar()->showMessage(tr("Font size reset"), 1400);
 }
 
 void MainWindow::showPreferences()
@@ -891,7 +896,7 @@ void MainWindow::showPreferences()
 
     saveSettings();
     applyTheme();
-    statusBar()->showMessage(tr("Preferencias guardadas"), 2200);
+    statusBar()->showMessage(tr("Preferences saved"), 2200);
 }
 
 // --------------------------------------------------------------- navigation
@@ -929,8 +934,8 @@ void MainWindow::closeTabAt(int index, bool confirm)
 
     if (confirm && pane->anyRunning()) {
         const auto answer = QMessageBox::question(
-            this, tr("Cerrar sesión"),
-            tr("«%1» todavía tiene un proceso en ejecución.\n¿Cerrar de todos modos?")
+            this, tr("Close session"),
+            tr("\"%1\" still has a running process.\nClose anyway?")
                 .arg(pane->sessionName()),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
         if (answer != QMessageBox::Yes)
@@ -953,8 +958,8 @@ void MainWindow::closeCurrentPane()
     if (pane->terminals().size() > 1) {
         if (pane->anyRunning() && activeTerminal() && activeTerminal()->isRunning()) {
             const auto answer = QMessageBox::question(
-                this, tr("Cerrar panel dividido"),
-                tr("Este panel tiene un proceso en ejecución.\n¿Cerrarlo?"),
+                this, tr("Close split panel"),
+                tr("This pane has a running process.\nClose it?"),
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
             if (answer != QMessageBox::Yes)
                 return;
@@ -973,7 +978,7 @@ void MainWindow::splitActive(Qt::Orientation orientation)
         return;
     QString error;
     if (!pane->split(orientation, &error)) {
-        QMessageBox::warning(this, tr("No se pudo dividir el panel"), error);
+        QMessageBox::warning(this, tr("Could not split pane"), error);
         return;
     }
     updateStatus();
@@ -1029,12 +1034,12 @@ void MainWindow::updateStatus()
 {
     TerminalPane *pane = currentPane();
     if (!pane) {
-        m_statusLeft->setText(tr("Sin sesiones activas · Ctrl+T abre una terminal"));
+        m_statusLeft->setText(tr("No active sessions · Ctrl+T opens a terminal"));
         return;
     }
     const Session &s = pane->session();
     QString left = s.name + QStringLiteral("  ·  ")
-                   + (s.isLocal() ? tr("Terminal local") : s.displayTarget());
+                   + (s.isLocal() ? tr("Local terminal") : s.displayTarget());
     if (!s.isLocal()) {
         left += QStringLiteral("  ·  ") + Session::authName(s.auth);
     }
@@ -1043,10 +1048,10 @@ void MainWindow::updateStatus()
         if (!title.isEmpty() && title != s.name)
             left += QStringLiteral("  —  ") + title;
         if (!term->isRunning())
-            left += QStringLiteral("  ·  ") + tr("proceso finalizado");
+            left += QStringLiteral("  ·  ") + tr("process finished");
     }
     if (pane->terminals().size() > 1)
-        left += tr("  ·  %1 paneles").arg(pane->terminals().size());
+        left += tr("  ·  %1 panes").arg(pane->terminals().size());
     m_statusLeft->setText(left);
     if (m_statusBarManager)
         m_statusBarManager->updateComponents(pane->session());
@@ -1062,8 +1067,8 @@ void MainWindow::setBroadcastEnabled(bool enabled)
             action->setChecked(enabled);
     }
     statusBar()->showMessage(
-        enabled ? tr("Broadcast activado: la entrada se envía a todas las terminales")
-                : tr("Broadcast desactivado"),
+        enabled ? tr("Broadcast enabled: input is sent to all terminals")
+                : tr("Broadcast disabled"),
         2500);
 }
 
@@ -1139,7 +1144,7 @@ void MainWindow::showNetworkDiscovery()
             return;
         Session session = dlg.resultSession();
         if (!m_store->addSession(session)) {
-            QMessageBox::warning(this, tr("No se pudo guardar la sesión"), m_store->lastError());
+            QMessageBox::warning(this, tr("Could not save session"), m_store->lastError());
             return;
         }
         m_sidebar->selectSession(session.id);

@@ -341,7 +341,7 @@ Session Session::fromJson(const QJsonObject &obj)
     s.colorTag = obj.value(QStringLiteral("colorTag")).toString(QStringLiteral("blue"));
     s.notes = obj.value(QStringLiteral("notes")).toString();
     if (s.name.trimmed().isEmpty())
-        s.name = s.host.isEmpty() ? QStringLiteral("Sesión") : s.host;
+        s.name = s.host.isEmpty() ? QStringLiteral("Session") : s.host;
     if (s.type == Type::Local && s.shell.isEmpty())
         s.shell = defaultShellPath();
     // fromJson() is only used for untrusted imports (encrypted sync and legacy

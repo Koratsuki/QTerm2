@@ -37,7 +37,7 @@ bool SyncManager::exportEncrypted(const QString &filePath, const QString &passwo
         return false;
     }
     if (filePath.isEmpty()) {
-        setError(errorMessage, QStringLiteral("Falta la ruta del archivo de exportación."));
+        setError(errorMessage, QStringLiteral("Export file path is missing."));
         return false;
     }
 
@@ -66,7 +66,7 @@ bool SyncManager::exportEncrypted(const QString &filePath, const QString &passwo
     QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly)) {
         setError(errorMessage,
-                 QStringLiteral("No se pudo escribir %1: %2")
+                 QStringLiteral("Could not write %1: %2")
                      .arg(filePath, file.errorString()));
         return false;
     }
@@ -75,12 +75,12 @@ bool SyncManager::exportEncrypted(const QString &filePath, const QString &passwo
         const QString reason = file.errorString();
         file.cancelWriting();
         setError(errorMessage,
-                 QStringLiteral("No se pudo escribir %1: %2").arg(filePath, reason));
+                 QStringLiteral("Could not write %1: %2").arg(filePath, reason));
         return false;
     }
     if (!file.commit()) {
         setError(errorMessage,
-                 QStringLiteral("No se pudo guardar %1: %2")
+                 QStringLiteral("Could not save %1: %2")
                      .arg(filePath, file.errorString()));
         return false;
     }
@@ -99,7 +99,7 @@ bool SyncManager::importEncrypted(const QString &filePath, const QString &passwo
     QFile file(filePath);
     if (!file.open(QIODevice::ReadOnly)) {
         setError(errorMessage,
-                 QStringLiteral("No se pudo leer %1: %2")
+                 QStringLiteral("Could not read %1: %2")
                      .arg(filePath, file.errorString()));
         return false;
     }
@@ -115,19 +115,19 @@ bool SyncManager::importEncrypted(const QString &filePath, const QString &passwo
     const QJsonDocument doc = QJsonDocument::fromJson(json, &parseError);
     if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
         setError(errorMessage,
-                 QStringLiteral("El archivo descifrado no contiene JSON válido."));
+                 QStringLiteral("The decrypted file does not contain valid JSON."));
         return false;
     }
 
     const QJsonObject root = doc.object();
     if (root.value(QStringLiteral("version")).toInt(0) != 1) {
         setError(errorMessage,
-                 QStringLiteral("El archivo usa una versión de exportación no soportada."));
+                 QStringLiteral("The file uses an unsupported export version."));
         return false;
     }
     if (!root.value(QStringLiteral("sessions")).isArray()) {
         setError(errorMessage,
-                 QStringLiteral("El archivo no contiene una lista de sesiones."));
+                 QStringLiteral("The file does not contain a session list."));
         return false;
     }
 
@@ -140,7 +140,7 @@ bool SyncManager::importEncrypted(const QString &filePath, const QString &passwo
     for (const auto &val : array) {
         if (!val.isObject()) {
             setError(errorMessage,
-                     QStringLiteral("El archivo contiene una sesión con formato inválido."));
+                     QStringLiteral("The file contains a session with an invalid format."));
             return false;
         }
         sessions.append(Session::fromJson(val.toObject()));

@@ -34,10 +34,10 @@ SftpDialog::SftpDialog(qterm2::SessionStore *sessions, QWidget *parent)
     auto *layout = new QVBoxLayout(this);
 
     auto *top = new QHBoxLayout;
-    top->addWidget(new QLabel(tr("Sesión:"), this));
+    top->addWidget(new QLabel(tr("Session:"), this));
     m_sessionCombo = new QComboBox(this);
     top->addWidget(m_sessionCombo, 1);
-    m_connectBtn = new QPushButton(tr("Conectar"), this);
+    m_connectBtn = new QPushButton(tr("Connect"), this);
     m_disconnectBtn = new QPushButton(tr("Desconectar"), this);
     m_disconnectBtn->setEnabled(false);
     top->addWidget(m_connectBtn);
@@ -49,7 +49,7 @@ SftpDialog::SftpDialog(qterm2::SessionStore *sessions, QWidget *parent)
     m_pathEdit = new QLineEdit(this);
     m_pathEdit->setPlaceholderText(tr("Ruta remota (ej. /home/user)"));
     auto *goBtn = new QPushButton(tr("Ir"), this);
-    auto *refreshBtn = new QPushButton(tr("Actualizar"), this);
+    auto *refreshBtn = new QPushButton(tr("Refresh"), this);
     pathRow->addWidget(upBtn);
     pathRow->addWidget(m_pathEdit, 1);
     pathRow->addWidget(goBtn);
@@ -58,7 +58,7 @@ SftpDialog::SftpDialog(qterm2::SessionStore *sessions, QWidget *parent)
 
     m_table = new QTableWidget(this);
     m_table->setColumnCount(5);
-    m_table->setHorizontalHeaderLabels({tr("Nombre"), tr("Tipo"), tr("Tamaño"), tr("Permisos"), tr("Propietario")});
+    m_table->setHorizontalHeaderLabels({tr("Name"), tr("Type"), tr("Size"), tr("Permissions"), tr("Owner")});
     m_table->horizontalHeader()->setStretchLastSection(true);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -66,13 +66,13 @@ SftpDialog::SftpDialog(qterm2::SessionStore *sessions, QWidget *parent)
     layout->addWidget(m_table, 1);
 
     auto *actions = new QHBoxLayout;
-    auto *dlBtn = new QPushButton(tr("Descargar"), this);
-    auto *ulBtn = new QPushButton(tr("Subir…"), this);
-    auto *editBtn = new QPushButton(tr("Editar remoto…"), this);
-    auto *mkdirBtn = new QPushButton(tr("Nueva carpeta"), this);
-    auto *renBtn = new QPushButton(tr("Renombrar"), this);
-    auto *rmBtn = new QPushButton(tr("Eliminar"), this);
-    auto *xferBtn = new QPushButton(tr("Transferencias"), this);
+    auto *dlBtn = new QPushButton(tr("Download"), this);
+    auto *ulBtn = new QPushButton(tr("Upload…"), this);
+    auto *editBtn = new QPushButton(tr("Edit remote…"), this);
+    auto *mkdirBtn = new QPushButton(tr("New folder"), this);
+    auto *renBtn = new QPushButton(tr("Rename"), this);
+    auto *rmBtn = new QPushButton(tr("Delete"), this);
+    auto *xferBtn = new QPushButton(tr("Transfers"), this);
     actions->addWidget(dlBtn);
     actions->addWidget(ulBtn);
     actions->addWidget(editBtn);
@@ -153,21 +153,21 @@ void SftpDialog::connectSelectedSession()
     if (!m_sessions) return;
     const QString id = m_sessionCombo->currentData().toString();
     if (id.isEmpty()) {
-        QMessageBox::warning(this, tr("SFTP"), tr("Selecciona una sesión SSH."));
+        QMessageBox::warning(this, tr("SFTP"), tr("Select an SSH session."));
         return;
     }
     m_currentSession = m_sessions->sessionById(id);
     if (m_currentSession.host.isEmpty()) {
-        QMessageBox::warning(this, tr("SFTP"), tr("La sesión no es válida."));
+        QMessageBox::warning(this, tr("SFTP"), tr("The session is not valid."));
         return;
     }
-    setBusy(true, tr("Conectando a %1…").arg(m_currentSession.displayTarget()));
+    setBusy(true, tr("Connecting to %1…").arg(m_currentSession.displayTarget()));
     const QString key = qterm2::ssh::expandPath(m_currentSession.privateKey);
     const bool ok = m_sftp.open(m_currentSession.host, m_currentSession.port, m_currentSession.user, key);
     setBusy(false);
     if (!ok) {
         m_status->setText(tr("Error: %1").arg(m_sftp.lastError()));
-        QMessageBox::warning(this, tr("SFTP"), tr("No se pudo conectar: %1").arg(m_sftp.lastError()));
+        QMessageBox::warning(this, tr("SFTP"), tr("Could not connect: %1").arg(m_sftp.lastError()));
         return;
     }
     ensureEndpoint();
@@ -196,8 +196,8 @@ void SftpDialog::populateTable(const QVector<qterm2::RemoteFile> &files)
         nameItem->setData(Qt::UserRole, f.path);
         nameItem->setData(Qt::UserRole + 1, static_cast<int>(f.type));
         m_table->setItem(i, 0, nameItem);
-        QString type = tr("Archivo");
-        if (f.type == qterm2::FileType::Directory) type = tr("Carpeta");
+        QString type = tr("File");
+        if (f.type == qterm2::FileType::Directory) type = tr("Folder");
         else if (f.type == qterm2::FileType::Symlink) type = tr("Enlace");
         m_table->setItem(i, 1, new QTableWidgetItem(type));
         m_table->setItem(i, 2, new QTableWidgetItem(f.type == qterm2::FileType::Directory ? QString() : QString::number(f.size)));
@@ -214,7 +214,7 @@ void SftpDialog::navigateTo(const QString &path)
         return;
     }
     QString p = path.trimmed().isEmpty() ? QStringLiteral(".") : path.trimmed();
-    setBusy(true, tr("Listando %1…").arg(p));
+    setBusy(true, tr("Listing %1…").arg(p));
     const QVector<qterm2::RemoteFile> files = m_sftp.list(p);
     setBusy(false);
     m_currentPath = p;
@@ -261,19 +261,19 @@ void SftpDialog::downloadSelected()
 {
     if (!m_sftp.isOpen()) return;
     const qterm2::RemoteFile f = selectedFile();
-    if (f.path.isEmpty()) { QMessageBox::information(this, tr("SFTP"), tr("Selecciona un archivo.")); return; }
-    if (f.type == qterm2::FileType::Directory) { QMessageBox::information(this, tr("SFTP"), tr("La descarga de carpetas no está soportada aún.")); return; }
-    const QString local = QFileDialog::getSaveFileName(this, tr("Guardar como"), QDir::home().filePath(f.name));
+    if (f.path.isEmpty()) { QMessageBox::information(this, tr("SFTP"), tr("Select a file.")); return; }
+    if (f.type == qterm2::FileType::Directory) { QMessageBox::information(this, tr("SFTP"), tr("Folder download is not supported yet.")); return; }
+    const QString local = QFileDialog::getSaveFileName(this, tr("Save como"), QDir::home().filePath(f.name));
     if (local.isEmpty()) return;
     ensureEndpoint();
     m_queue.enqueueDownload(f.path, local);
-    m_status->setText(tr("Descarga en cola: %1").arg(f.name));
+    m_status->setText(tr("Download queued: %1").arg(f.name));
 }
 
 void SftpDialog::uploadFile()
 {
     if (!m_sftp.isOpen()) return;
-    const QString local = QFileDialog::getOpenFileName(this, tr("Seleccionar archivo para subir"));
+    const QString local = QFileDialog::getOpenFileName(this, tr("Select file to upload"));
     if (local.isEmpty()) return;
     const QString name = QFileInfo(local).fileName();
     QString remote = m_currentPath;
@@ -288,12 +288,12 @@ void SftpDialog::makeDirectory()
 {
     if (!m_sftp.isOpen()) return;
     bool ok = false;
-    const QString name = QInputDialog::getText(this, tr("Nueva carpeta"), tr("Nombre:"), QLineEdit::Normal, {}, &ok);
+    const QString name = QInputDialog::getText(this, tr("New folder"), tr("Name:"), QLineEdit::Normal, {}, &ok);
     if (!ok || name.trimmed().isEmpty()) return;
     QString path = m_currentPath;
     if (!path.endsWith(QLatin1Char('/'))) path += QLatin1Char('/');
     path += name.trimmed();
-    if (!m_sftp.mkdir(path)) QMessageBox::warning(this, tr("SFTP"), tr("No se pudo crear la carpeta: %1").arg(m_sftp.lastError()));
+    if (!m_sftp.mkdir(path)) QMessageBox::warning(this, tr("SFTP"), tr("Could not create folder: %1").arg(m_sftp.lastError()));
     refresh();
 }
 
@@ -302,10 +302,10 @@ void SftpDialog::removeSelected()
     if (!m_sftp.isOpen()) return;
     const qterm2::RemoteFile f = selectedFile();
     if (f.path.isEmpty()) return;
-    if (QMessageBox::question(this, tr("Eliminar"), tr("¿Eliminar «%1»?").arg(f.name)) != QMessageBox::Yes)
+    if (QMessageBox::question(this, tr("Delete"), tr("Delete \"%1\"?").arg(f.name)) != QMessageBox::Yes)
         return;
     bool ok = (f.type == qterm2::FileType::Directory) ? m_sftp.rmdir(f.path) : m_sftp.rm(f.path);
-    if (!ok) QMessageBox::warning(this, tr("SFTP"), tr("No se pudo eliminar: %1").arg(m_sftp.lastError()));
+    if (!ok) QMessageBox::warning(this, tr("SFTP"), tr("Could not delete: %1").arg(m_sftp.lastError()));
     refresh();
 }
 
@@ -315,13 +315,13 @@ void SftpDialog::renameSelected()
     const qterm2::RemoteFile f = selectedFile();
     if (f.path.isEmpty()) return;
     bool ok = false;
-    const QString name = QInputDialog::getText(this, tr("Renombrar"), tr("Nuevo nombre:"), QLineEdit::Normal, f.name, &ok);
+    const QString name = QInputDialog::getText(this, tr("Rename"), tr("New nombre:"), QLineEdit::Normal, f.name, &ok);
     if (!ok || name.trimmed().isEmpty() || name == f.name) return;
     QString base = f.path;
     const int slash = base.lastIndexOf(QLatin1Char('/'));
     QString newPath = (slash >= 0 ? base.left(slash + 1) : QString()) + name.trimmed();
     if (!m_sftp.rename(f.path, newPath))
-        QMessageBox::warning(this, tr("SFTP"), tr("No se pudo renombrar: %1").arg(m_sftp.lastError()));
+        QMessageBox::warning(this, tr("SFTP"), tr("Could not rename: %1").arg(m_sftp.lastError()));
     refresh();
 }
 
@@ -329,25 +329,25 @@ void SftpDialog::editSelected()
 {
     if (!m_sftp.isOpen()) return;
     const qterm2::RemoteFile f = selectedFile();
-    if (f.path.isEmpty()) { QMessageBox::information(this, tr("SFTP"), tr("Selecciona un archivo.")); return; }
-    if (f.type == qterm2::FileType::Directory) { QMessageBox::information(this, tr("SFTP"), tr("Selecciona un archivo, no una carpeta.")); return; }
+    if (f.path.isEmpty()) { QMessageBox::information(this, tr("SFTP"), tr("Select a file.")); return; }
+    if (f.type == qterm2::FileType::Directory) { QMessageBox::information(this, tr("SFTP"), tr("Select a file, not a folder.")); return; }
     if (f.size > 2 * 1024 * 1024) {
-        if (QMessageBox::question(this, tr("Editar remoto"),
-                tr("El archivo es grande (%1 bytes). ¿Editar de todos modos?").arg(f.size)) != QMessageBox::Yes)
+        if (QMessageBox::question(this, tr("Edit remoto"),
+                tr("The file is large (%1 bytes). Edit anyway?").arg(f.size)) != QMessageBox::Yes)
             return;
     }
 
     QTemporaryDir tmpDir;
     if (!tmpDir.isValid()) {
-        QMessageBox::warning(this, tr("SFTP"), tr("No se pudo crear un directorio temporal."));
+        QMessageBox::warning(this, tr("SFTP"), tr("Could not create a temporary directory."));
         return;
     }
     const QString localPath = tmpDir.filePath(f.name);
-    setBusy(true, tr("Descargando %1 para edición…").arg(f.name));
+    setBusy(true, tr("Downloading %1 for editing…").arg(f.name));
     const bool dl = m_sftp.get(f.path, localPath);
     setBusy(false);
     if (!dl) {
-        QMessageBox::warning(this, tr("SFTP"), tr("No se pudo descargar el archivo: %1").arg(m_sftp.lastError()));
+        QMessageBox::warning(this, tr("SFTP"), tr("Could not download file: %1").arg(m_sftp.lastError()));
         return;
     }
 
@@ -359,41 +359,41 @@ void SftpDialog::editSelected()
     }
     // Basic binary heuristic
     if (data.contains('\0')) {
-        QMessageBox::warning(this, tr("SFTP"), tr("El archivo parece binario y no se puede editar como texto."));
+        QMessageBox::warning(this, tr("SFTP"), tr("The file appears to be binary and cannot be edited as text."));
         return;
     }
 
     QDialog editor(this);
-    editor.setWindowTitle(tr("Editar remoto: %1").arg(f.name));
+    editor.setWindowTitle(tr("Edit remoto: %1").arg(f.name));
     editor.resize(800, 560);
     auto *lay = new QVBoxLayout(&editor);
-    auto *info = new QLabel(tr("Archivo remoto: %1").arg(f.path), &editor);
+    auto *info = new QLabel(tr("File remoto: %1").arg(f.path), &editor);
     info->setTextInteractionFlags(Qt::TextSelectableByMouse);
     lay->addWidget(info);
     auto *text = new QPlainTextEdit(&editor);
     text->setPlainText(QString::fromUtf8(data));
     lay->addWidget(text, 1);
     auto *box = new QDialogButtonBox(&editor);
-    auto *saveBtn = box->addButton(tr("Guardar en remoto"), QDialogButtonBox::AcceptRole);
-    auto *closeBtn = box->addButton(tr("Cerrar"), QDialogButtonBox::RejectRole);
+    auto *saveBtn = box->addButton(tr("Save en remoto"), QDialogButtonBox::AcceptRole);
+    auto *closeBtn = box->addButton(tr("Close"), QDialogButtonBox::RejectRole);
     lay->addWidget(box);
 
     connect(saveBtn, &QPushButton::clicked, &editor, [&]() {
         QSaveFile sf(localPath);
         if (!sf.open(QIODevice::WriteOnly)) {
-            QMessageBox::warning(&editor, tr("SFTP"), tr("No se pudo escribir el archivo temporal."));
+            QMessageBox::warning(&editor, tr("SFTP"), tr("Could not write temporary file."));
             return;
         }
         sf.write(text->toPlainText().toUtf8());
         if (!sf.commit()) {
-            QMessageBox::warning(&editor, tr("SFTP"), tr("No se pudo guardar el archivo temporal."));
+            QMessageBox::warning(&editor, tr("SFTP"), tr("Could not save temporary file."));
             return;
         }
-        setBusy(true, tr("Subiendo cambios de %1…").arg(f.name));
+        setBusy(true, tr("Uploading changes for %1…").arg(f.name));
         const bool up = m_sftp.put(localPath, f.path);
         setBusy(false);
         if (!up) {
-            QMessageBox::warning(&editor, tr("SFTP"), tr("No se pudo subir el archivo: %1").arg(m_sftp.lastError()));
+            QMessageBox::warning(&editor, tr("SFTP"), tr("Could not upload file: %1").arg(m_sftp.lastError()));
             return;
         }
         m_status->setText(tr("Guardado en remoto: %1").arg(f.name));
@@ -434,16 +434,16 @@ void SftpDialog::showTransfers()
 {
     if (!m_transfersDialog) {
         m_transfersDialog = new QDialog(this);
-        m_transfersDialog->setWindowTitle(tr("Transferencias SFTP"));
+        m_transfersDialog->setWindowTitle(tr("Transfers SFTP"));
         m_transfersDialog->resize(700, 300);
         auto *lay = new QVBoxLayout(m_transfersDialog);
         m_transfersList = new QListWidget(m_transfersDialog);
         lay->addWidget(m_transfersList, 1);
         auto *row = new QHBoxLayout;
-        auto *clearBtn = new QPushButton(tr("Limpiar finalizadas"), m_transfersDialog);
-        auto *retryBtn = new QPushButton(tr("Reintentar"), m_transfersDialog);
-        auto *cancelBtn = new QPushButton(tr("Cancelar seleccionada"), m_transfersDialog);
-        auto *closeBtn = new QPushButton(tr("Cerrar"), m_transfersDialog);
+        auto *clearBtn = new QPushButton(tr("Clear finished"), m_transfersDialog);
+        auto *retryBtn = new QPushButton(tr("Retry"), m_transfersDialog);
+        auto *cancelBtn = new QPushButton(tr("Cancel selected"), m_transfersDialog);
+        auto *closeBtn = new QPushButton(tr("Close"), m_transfersDialog);
         row->addWidget(clearBtn);
         row->addWidget(retryBtn);
         row->addWidget(cancelBtn);

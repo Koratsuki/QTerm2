@@ -10,7 +10,7 @@ CredentialKey CredentialKey::sessionPassword(const QString &sessionId)
     CredentialKey key;
     key.service = QStringLiteral("org.qterm2.QTerm2");
     key.account = QStringLiteral("session/%1/password").arg(sessionId);
-    key.label = QStringLiteral("QTerm2: contraseña de sesión %1").arg(sessionId);
+    key.label = QStringLiteral("QTerm2: session password %1").arg(sessionId);
     return key;
 }
 

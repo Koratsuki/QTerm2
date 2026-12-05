@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QLocale>
 #include <QFile>
+#include <QFont>
 #include <QCoreApplication>
 
 #ifndef _WIN32
@@ -74,16 +75,35 @@ int main(int argc, char *argv[])
     QApplication::setApplicationDisplayName(QStringLiteral("QTerm2"));
     QApplication::setOrganizationName(QStringLiteral("QTerm2"));
     QApplication::setOrganizationDomain(QStringLiteral("qterm2.local"));
-    QApplication::setApplicationVersion(QStringLiteral("1.1.2"));
+    QApplication::setApplicationVersion(QStringLiteral("1.1.3"));
     QApplication::setDesktopFileName(QStringLiteral("QTerm2"));
 
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+
+    // macOS-like UI typography. On macOS the system font is used; on Linux we
+    // fall back to common sans-serif fonts. TerminalWidget sets its own mono
+    // font, so this only affects the chrome.
+    QFont uiFont;
+    uiFont.setFamilies({QStringLiteral(".AppleSystemUIFont"),
+                        QStringLiteral("SF Pro Text"),
+                        QStringLiteral("Helvetica Neue"),
+                        QStringLiteral("Inter"),
+                        QStringLiteral("Noto Sans"),
+                        QStringLiteral("Cantarell"),
+                        QStringLiteral("Sans Serif")});
+#ifdef Q_OS_MAC
+    uiFont.setPointSize(13);
+#else
+    uiFont.setPointSize(10);
+#endif
+    uiFont.setStyleHint(QFont::SansSerif);
+    app.setFont(uiFont);
 
     qterm2::ApplicationContext context;
     QString error;
     if (!context.initialize(&error)) {
         QMessageBox::critical(nullptr, QObject::tr("QTerm2"),
-                              QObject::tr("No se pudo iniciar QTerm2:\n%1").arg(error));
+                              QObject::tr("Could not start QTerm2:\n%1").arg(error));
         return 1;
     }
 

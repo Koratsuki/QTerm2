@@ -65,7 +65,7 @@ TerminalPane *MainWindow::addSessionTab(const Session &session)
     QString error;
     if (!pane->start(&error)) {
         delete pane;
-        QMessageBox::warning(this, tr("No se pudo abrir la sesión"), error);
+        QMessageBox::warning(this, tr("Could not open session"), error);
         return nullptr;
     }
 
@@ -78,8 +78,8 @@ TerminalPane *MainWindow::addSessionTab(const Session &session)
     updateStatus();
 
     statusBar()->showMessage(session.isLocal()
-                                 ? tr("Terminal local iniciada")
-                                 : tr("Conectando a %1…").arg(session.displayTarget()),
+                                 ? tr("Local terminal started")
+                                 : tr("Connecting to %1…").arg(session.displayTarget()),
                              3500);
     return pane;
 }
@@ -97,7 +97,7 @@ TerminalPane *MainWindow::addCommandTab(const QString &title, const Session &ses
     QString error;
     if (!pane->startCommand(program, args, QDir::homePath(), &error)) {
         delete pane;
-        QMessageBox::warning(this, tr("No se pudo ejecutar el comando"), error);
+        QMessageBox::warning(this, tr("Could not run command"), error);
         return nullptr;
     }
     const int index = m_tabs->addTab(pane, title);
@@ -122,7 +122,7 @@ void MainWindow::wirePane(TerminalPane *pane)
     });
     connect(pane, &TerminalPane::terminalFinished, this, [this, pane](TerminalWidget *terminal) {
         if (currentPane() == pane) {
-            statusBar()->showMessage(tr("El proceso terminó. La pestaña sigue abierta."), 4000);
+            statusBar()->showMessage(tr("The process exited. The tab is still open."), 4000);
             updateStatus();
         }
         refreshTabInfo(pane);
@@ -157,7 +157,7 @@ void MainWindow::scheduleReconnect(TerminalPane *pane, TerminalWidget *terminal)
         if (QTimer *timer = m_reconnectTimers.take(terminal))
             timer->deleteLater();
         statusBar()->showMessage(
-            tr("No se pudo reconectar a %1 tras %2 intentos.")
+            tr("Could not reconnect to %1 after %2 attempts.")
                 .arg(pane->session().displayTarget())
                 .arg(kMaxReconnectAttempts),
             8000);
@@ -186,13 +186,13 @@ void MainWindow::scheduleReconnect(TerminalPane *pane, TerminalWidget *terminal)
 
             QString error;
             if (!pane->restartTerminal(terminal, &error)) {
-                statusBar()->showMessage(tr("Reconexión fallida: %1").arg(error), 5000);
+                statusBar()->showMessage(tr("Reconnection failed: %1").arg(error), 5000);
                 scheduleReconnect(pane, terminal);
                 return;
             }
 
             statusBar()->showMessage(
-                tr("Reconectando a %1 (intento %2/%3)…")
+                tr("Reconnecting to %1 (attempt %2/%3)…")
                     .arg(pane->session().displayTarget())
                     .arg(m_reconnectAttempts.value(terminal))
                     .arg(kMaxReconnectAttempts),
@@ -213,7 +213,7 @@ void MainWindow::scheduleReconnect(TerminalPane *pane, TerminalWidget *terminal)
 
     timer->start(delaySeconds * 1000);
     statusBar()->showMessage(
-        tr("Conexión perdida. Reintentando en %1 s (intento %2/%3)…")
+        tr("Connection lost. Retrying in %1s (attempt %2/%3)…")
             .arg(delaySeconds)
             .arg(attempt)
             .arg(kMaxReconnectAttempts),
@@ -231,10 +231,10 @@ void MainWindow::refreshTabInfo(TerminalPane *pane)
 
     QStringList tips;
     tips << s.name;
-    tips << (s.isLocal() ? tr("Terminal local: %1").arg(s.shell) : s.displayTarget());
+    tips << (s.isLocal() ? tr("Local terminal: %1").arg(s.shell) : s.displayTarget());
     if (!s.isLocal())
-        tips << tr("Autenticación: %1").arg(Session::authName(s.auth));
-    tips << tr("Paneles: %1").arg(pane->terminals().size());
+        tips << tr("Authentication: %1").arg(Session::authName(s.auth));
+    tips << tr("Panes: %1").arg(pane->terminals().size());
     if (TerminalWidget *term = pane->activeTerminal()) {
         if (!term->title().isEmpty())
             tips << term->title();
@@ -248,7 +248,11 @@ void MainWindow::updateSessionsMenu()
     if (!m_sessionsMenu)
         return;
     m_sessionsMenu->clear();
-    m_sessionsMenu->addAction(m_actions.value(QStringLiteral("newSsh")));
+
+    // "New connection" groups remote session types; "New terminal" opens a local shell.
+    auto *newConnMenu = m_sessionsMenu->addMenu(tr("New connection"));
+    newConnMenu->addAction(m_actions.value(QStringLiteral("newSsh")));
+    newConnMenu->addAction(m_actions.value(QStringLiteral("newTelnet")));
     m_sessionsMenu->addAction(m_actions.value(QStringLiteral("newLocal")));
     m_sessionsMenu->addSeparator();
     m_sessionsMenu->addAction(m_actions.value(QStringLiteral("importSshConfig")));
@@ -259,19 +263,19 @@ void MainWindow::updateSessionsMenu()
     m_sessionsMenu->addSeparator();
 
     if (!m_store || m_store->sessions().isEmpty()) {
-        QAction *empty = m_sessionsMenu->addAction(tr("No hay sesiones guardadas"));
+        QAction *empty = m_sessionsMenu->addAction(tr("No saved sessions"));
         empty->setEnabled(false);
         return;
     }
 
     QStringList groups = m_store->groups();
     if (groups.isEmpty())
-        groups << QStringLiteral("Servidores");
+        groups << QStringLiteral("Servers");
     for (const QString &group : groups) {
         QMenu *sub = m_sessionsMenu->addMenu(group);
         QVector<Session> list;
         for (const Session &s : m_store->sessions()) {
-            const QString g = s.group.trimmed().isEmpty() ? QStringLiteral("Servidores") : s.group.trimmed();
+            const QString g = s.group.trimmed().isEmpty() ? QStringLiteral("Servers") : s.group.trimmed();
             if (g == group)
                 list.append(s);
         }
@@ -300,9 +304,10 @@ void MainWindow::connectSession(const QString &id)
 
 void MainWindow::promptNewSession()
 {
+    // Default to SSH for "New connection" flows that don't specify a type.
     Session base;
     base.type = Session::Type::Ssh;
-    base.group = m_store->suggestGroup();
+    base.group = m_store ? m_store->suggestGroup() : QStringLiteral("Servers");
     base.port = 22;
     base.keepAlive = true;
     base.connectTimeout = 10;
@@ -325,13 +330,41 @@ void MainWindow::promptNewSession()
     if (base.privateKey.isEmpty() && !keys.isEmpty())
         base.privateKey = keys.first();
 
-    SessionDialog dialog(base, m_store->groups(), this);
+    SessionDialog dialog(base, m_store ? m_store->groups() : QStringList(), this);
     if (dialog.exec() != QDialog::Accepted)
         return;
 
     Session session = dialog.resultSession();
     if (!m_store->addSession(session)) {
-        QMessageBox::warning(this, tr("No se pudo guardar la sesión"),
+        QMessageBox::warning(this, tr("Could not save session"),
+                             m_store->lastError());
+        return;
+    }
+    m_sidebar->selectSession(session.id);
+    addSessionTab(session);
+}
+
+void MainWindow::promptNewTelnetSession()
+{
+    // Pre-fill a Telnet session so Type=Telnet and port 23 are selected by default.
+    Session base;
+    base.type = Session::Type::Telnet;
+    base.name = tr("Telnet");
+    base.group = m_store ? m_store->suggestGroup() : QStringLiteral("Servers");
+    base.port = 23;
+    base.keepAlive = true;
+    base.connectTimeout = 10;
+    base.hostKeyPolicy = Session::HostKeyPolicy::Ask;
+    base.auth = Session::Auth::PublicKey;
+    base.shell = m_localShell;
+
+    SessionDialog dialog(base, m_store ? m_store->groups() : QStringList(), this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+
+    Session session = dialog.resultSession();
+    if (!m_store->addSession(session)) {
+        QMessageBox::warning(this, tr("Could not save session"),
                              m_store->lastError());
         return;
     }
@@ -350,7 +383,7 @@ void MainWindow::promptEditSession(const QString &id)
 
     Session updated = dialog.resultSession();
     if (!m_store->updateSession(updated)) {
-        QMessageBox::warning(this, tr("No se pudo actualizar la sesión"),
+        QMessageBox::warning(this, tr("Could not update session"),
                              m_store->lastError());
         return;
     }
@@ -365,7 +398,7 @@ void MainWindow::promptEditSession(const QString &id)
     }
     // Re-apply so an edited terminal profile takes effect without reconnecting.
     applyTerminalAppearance();
-    statusBar()->showMessage(tr("Sesión actualizada"), 2000);
+    statusBar()->showMessage(tr("Session updated"), 2000);
 }
 
 void MainWindow::duplicateSession(const QString &id)
@@ -374,10 +407,10 @@ void MainWindow::duplicateSession(const QString &id)
         return;
     Session copy = m_store->sessionById(id);
     copy.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    copy.name = tr("%1 (copia)").arg(copy.name);
+    copy.name = tr("%1 (copy)").arg(copy.name);
     copy.createdAt = QDateTime();
     if (!m_store->addSession(copy)) {
-        QMessageBox::warning(this, tr("No se pudo duplicar la sesión"),
+        QMessageBox::warning(this, tr("Could not duplicate session"),
                              m_store->lastError());
         return;
     }
@@ -391,14 +424,14 @@ void MainWindow::toggleFavorite(const QString &id)
     Session session = m_store->sessionById(id);
     session.favorite = !session.favorite;
     if (!m_store->updateSession(session)) {
-        QMessageBox::warning(this, tr("No se pudo actualizar el favorito"),
+        QMessageBox::warning(this, tr("Could not update favorite"),
                              m_store->lastError());
         return;
     }
     m_sidebar->selectSession(id);
     statusBar()->showMessage(session.favorite
-                                 ? tr("«%1» añadida a favoritos").arg(session.name)
-                                 : tr("«%1» quitada de favoritos").arg(session.name),
+                                 ? tr("\"%1\" added to favorites").arg(session.name)
+                                 : tr("\"%1\" removed from favorites").arg(session.name),
                              2000);
 }
 
@@ -408,19 +441,19 @@ void MainWindow::deleteSession(const QString &id)
         return;
     const Session session = m_store->sessionById(id);
     const auto answer = QMessageBox::question(
-        this, tr("Eliminar sesión"),
-        tr("¿Eliminar «%1» del panel?\nLas terminales ya abiertas no se cerrarán.")
+        this, tr("Delete session"),
+        tr("Delete \"%1\" from the panel?\nOpen terminals will not be closed.")
             .arg(session.name),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes)
         return;
     if (!m_store->removeSession(id)) {
-        QMessageBox::warning(this, tr("No se pudo eliminar la sesión"),
+        QMessageBox::warning(this, tr("Could not delete session"),
                              m_store->lastError());
         return;
     }
     // Clear from recents
-    statusBar()->showMessage(tr("Sesión eliminada"), 2000);
+    statusBar()->showMessage(tr("Session deleted"), 2000);
 }
 
 void MainWindow::installPublicKey(const QString &id)
@@ -429,23 +462,23 @@ void MainWindow::installPublicKey(const QString &id)
         return;
     const Session session = m_store->sessionById(id);
     if (session.isLocal()) {
-        QMessageBox::information(this, tr("Sesión local"),
-                                 tr("Esta acción solo aplica a servidores SSH."));
+        QMessageBox::information(this, tr("Local session"),
+                                 tr("This action only applies to SSH servers."));
         return;
     }
 
     const qterm2::ProcessSpec spec = qterm2::ssh::buildInstallKeySpec(session);
     if (!spec.ok) {
-        QMessageBox::warning(this, tr("No se puede instalar la llave"), spec.error);
+        QMessageBox::warning(this, tr("Cannot install key"), spec.error);
         return;
     }
 
-    Session display = Session::makeLocal(tr("Instalar llave · %1").arg(session.name));
+    Session display = Session::makeLocal(tr("Install key · %1").arg(session.name));
     display.colorTag = QStringLiteral("orange");
     TerminalPane *pane = addCommandTab(display.name, display, spec.program, spec.args);
     if (pane) {
         statusBar()->showMessage(
-            tr("ssh-copy-id: escribe la contraseña del servidor si se solicita."), 6000);
+            tr("ssh-copy-id: enter the server password if prompted."), 6000);
     }
 }
 
@@ -456,12 +489,12 @@ void MainWindow::copyCommand(const QString &id)
     const QString command =
         qterm2::sessions::SessionLauncher::commandLineFor(m_store->sessionById(id));
     if (command.isEmpty()) {
-        QMessageBox::warning(this, tr("Comando no disponible"),
-                             tr("Revisa la configuración de la sesión (host y llave)."));
+        QMessageBox::warning(this, tr("Command not available"),
+                             tr("Check the session configuration (host and key)."));
         return;
     }
     QApplication::clipboard()->setText(command);
-    statusBar()->showMessage(tr("Comando SSH copiado al portapapeles"), 2500);
+    statusBar()->showMessage(tr("SSH command copied to clipboard"), 2500);
 }
 
 void MainWindow::importSshConfig()

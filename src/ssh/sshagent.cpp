@@ -98,7 +98,7 @@ AgentStatus queryAgent()
         const QString stderrText =
             QString::fromUtf8(process.readAllStandardError()).trimmed();
         status.error = stderrText.isEmpty()
-                           ? QStringLiteral("No se pudo conectar con el agente SSH.")
+                           ? QStringLiteral("Could not connect to SSH agent.")
                            : stderrText;
         status.identities.clear();
     }

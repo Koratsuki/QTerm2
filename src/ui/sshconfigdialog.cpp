@@ -19,7 +19,7 @@ SshConfigDialog::SshConfigDialog(const QVector<SshConfigEntry> &entries,
                                  QWidget *parent)
     : QDialog(parent)
 {
-    setWindowTitle(tr("Importar desde la configuración SSH"));
+    setWindowTitle(tr("Import from SSH config"));
     resize(860, 520);
 
     auto *layout = new QVBoxLayout(this);
@@ -27,24 +27,22 @@ SshConfigDialog::SshConfigDialog(const QVector<SshConfigEntry> &entries,
     layout->setSpacing(10);
 
     auto *hint = new QLabel(tr(
-        "Selecciona los hosts que quieres añadir al catálogo. Los hosts con "
-        "comodines no se importan. Las entradas ya existentes aparecen "
-        "desactivadas."),
+        "Select the hosts you want to add to the catalog. Wildcard hosts are not imported. Existing entries appear disabled."),
         this);
     hint->setWordWrap(true);
     layout->addWidget(hint);
 
     m_filter = new QLineEdit(this);
     m_filter->setObjectName(QStringLiteral("SshConfigFilter"));
-    m_filter->setPlaceholderText(tr("Filtrar por alias, servidor, usuario…"));
+    m_filter->setPlaceholderText(tr("Filter by alias, server, user…"));
     m_filter->setClearButtonEnabled(true);
     layout->addWidget(m_filter);
 
     m_table = new QTableWidget(0, 7, this);
     m_table->setObjectName(QStringLiteral("SshConfigTable"));
     m_table->setHorizontalHeaderLabels({ QString(), tr("Alias"), tr("Host"),
-                                         tr("Usuario"), tr("Puerto"), tr("Llave"),
-                                         tr("Origen") });
+                                         tr("User"), tr("Port"), tr("Key"),
+                                         tr("Source") });
     m_table->verticalHeader()->setVisible(false);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -73,7 +71,7 @@ SshConfigDialog::SshConfigDialog(const QVector<SshConfigEntry> &entries,
         check->setCheckState(row.existing ? Qt::Unchecked : Qt::Checked);
         if (row.existing) {
             check->setFlags(Qt::ItemIsEnabled);
-            check->setToolTip(tr("Ya existe una sesión para este servidor"));
+            check->setToolTip(tr("A session for this server already exists"));
         }
         m_table->setItem(i, 0, check);
         m_table->setItem(i, 1, new QTableWidgetItem(row.entry.alias));
@@ -96,7 +94,7 @@ SshConfigDialog::SshConfigDialog(const QVector<SshConfigEntry> &entries,
 
     auto *buttons = new QHBoxLayout;
     auto *selectAll = new QPushButton(tr("Select All"), this);
-    auto *selectNone = new QPushButton(tr("Seleccionar nada"), this);
+    auto *selectNone = new QPushButton(tr("Select none"), this);
     selectAll->setObjectName(QStringLiteral("SelectAllHosts"));
     selectNone->setObjectName(QStringLiteral("SelectNoHosts"));
     buttons->addWidget(selectAll);
@@ -110,8 +108,8 @@ SshConfigDialog::SshConfigDialog(const QVector<SshConfigEntry> &entries,
 
     auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
                                      this);
-    box->button(QDialogButtonBox::Ok)->setText(tr("Importar seleccionadas"));
-    box->button(QDialogButtonBox::Cancel)->setText(tr("Cancelar"));
+    box->button(QDialogButtonBox::Ok)->setText(tr("Import selected"));
+    box->button(QDialogButtonBox::Cancel)->setText(tr("Cancel"));
     layout->addWidget(box);
 
     connect(box, &QDialogButtonBox::accepted, this, &QDialog::accept);
@@ -162,7 +160,7 @@ void SshConfigDialog::applyFilter(const QString &text)
         if (!row.existing && check && check->checkState() == Qt::Checked)
             ++selected;
     }
-    m_summary->setText(tr("%1 de %2 visibles · %3 seleccionadas")
+    m_summary->setText(tr("%1 of %2 visible · %3 selected")
                            .arg(visible)
                            .arg(m_rows.size())
                            .arg(selected));

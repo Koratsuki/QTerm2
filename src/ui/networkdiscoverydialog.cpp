@@ -18,23 +18,23 @@
 NetworkDiscoveryDialog::NetworkDiscoveryDialog(QWidget *parent)
     : QDialog(parent)
 {
-    setWindowTitle(tr("Descubrimiento de red (SSH)"));
+    setWindowTitle(tr("Network discovery (SSH)"));
     resize(760, 420);
 
     auto *layout = new QVBoxLayout(this);
-    layout->addWidget(new QLabel(tr("Descubre hosts SSH en la red mediante Avahi/mDNS o nmap (si están instalados)."), this));
+    layout->addWidget(new QLabel(tr("Discover SSH hosts on the network using Avahi/mDNS or nmap (if installed)."), this));
 
     auto *top = new QHBoxLayout;
     m_method = new QComboBox(this);
     m_method->addItem(tr("Avahi: _ssh._tcp (mDNS)"), QStringLiteral("avahi"));
     m_method->addItem(tr("nmap: escaneo puerto 22"), QStringLiteral("nmap"));
-    top->addWidget(new QLabel(tr("Método:"), this));
+    top->addWidget(new QLabel(tr("Method:"), this));
     top->addWidget(m_method);
     top->addWidget(new QLabel(tr("Objetivo:"), this));
     m_target = new QLineEdit(this);
     m_target->setPlaceholderText(tr("Para nmap: ej. 192.168.1.0/24 o 192.168.1.10-50"));
     top->addWidget(m_target, 1);
-    m_start = new QPushButton(tr("Iniciar"), this);
+    m_start = new QPushButton(tr("Start"), this);
     m_stop = new QPushButton(tr("Detener"), this);
     m_stop->setEnabled(false);
     top->addWidget(m_start);
@@ -43,7 +43,7 @@ NetworkDiscoveryDialog::NetworkDiscoveryDialog(QWidget *parent)
 
     m_table = new QTableWidget(this);
     m_table->setColumnCount(4);
-    m_table->setHorizontalHeaderLabels({tr("Host"), tr("Dirección"), tr("Origen"), tr("Detalles")});
+    m_table->setHorizontalHeaderLabels({tr("Host"), tr("Address"), tr("Source"), tr("Details")});
     m_table->horizontalHeader()->setStretchLastSection(true);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -51,12 +51,12 @@ NetworkDiscoveryDialog::NetworkDiscoveryDialog(QWidget *parent)
     layout->addWidget(m_table, 1);
 
     auto *bottom = new QHBoxLayout;
-    auto *copyBtn = new QPushButton(tr("Copiar dirección"), this);
-    auto *createBtn = new QPushButton(tr("Crear sesión SSH…"), this);
+    auto *copyBtn = new QPushButton(tr("Copy address"), this);
+    auto *createBtn = new QPushButton(tr("Create SSH session…"), this);
     bottom->addWidget(copyBtn);
     bottom->addWidget(createBtn);
     bottom->addStretch();
-    m_status = new QLabel(tr("Listo."), this);
+    m_status = new QLabel(tr("Ready."), this);
     bottom->addWidget(m_status);
     auto *closeBox = new QDialogButtonBox(QDialogButtonBox::Close, this);
     bottom->addWidget(closeBox);
@@ -124,19 +124,19 @@ void NetworkDiscoveryDialog::startDiscovery()
         return;
     const QString method = m_method->currentData().toString();
     if (method == QLatin1String("nmap") && m_target->text().trimmed().isEmpty()) {
-        QMessageBox::warning(this, tr("Descubrimiento de red"), tr("Indica un objetivo para nmap (ej. 192.168.1.0/24)."));
+        QMessageBox::warning(this, tr("Network discovery"), tr("Indica un objetivo para nmap (ej. 192.168.1.0/24)."));
         return;
     }
     m_table->setRowCount(0);
     m_buffer.clear();
     QStringList args;
     const QString prog = buildCommand(args);
-    m_status->setText(tr("Ejecutando %1…").arg(prog));
+    m_status->setText(tr("Running %1…").arg(prog));
     m_start->setEnabled(false);
     m_stop->setEnabled(true);
     m_process->start(prog, args);
     if (!m_process->waitForStarted(2000)) {
-        m_status->setText(tr("No se pudo iniciar %1. ¿Está instalado?").arg(prog));
+        m_status->setText(tr("Could not start %1. Is it installed?").arg(prog));
         m_start->setEnabled(true);
         m_stop->setEnabled(false);
     }
@@ -227,7 +227,7 @@ void NetworkDiscoveryDialog::createSessionForSelected()
 {
     const int row = m_table->currentRow();
     if (row < 0) {
-        QMessageBox::information(this, tr("Descubrimiento de red"), tr("Selecciona un host."));
+        QMessageBox::information(this, tr("Network discovery"), tr("Select a host."));
         return;
     }
     const QString addr = m_table->item(row, 1) ? m_table->item(row, 1)->text() : QString();

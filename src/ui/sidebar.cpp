@@ -59,10 +59,11 @@ public:
         const bool hovered = option.state & QStyle::State_MouseOver;
         const bool dark = Theme::currentMode() == Theme::Mode::Dark;
 
-        const QColor text = dark ? QColor(0xd8, 0xde, 0xe9) : QColor(0x24, 0x29, 0x2e);
-        const QColor dim  = dark ? QColor(0x83, 0x8c, 0x9b) : QColor(0x6a, 0x73, 0x7d);
-        const QColor accent = dark ? QColor(0x3b, 0x82, 0xf6) : QColor(0x0b, 0x63, 0xd3);
-        const QColor hoverBg = dark ? QColor(0x26, 0x2b, 0x34) : QColor(0xee, 0xf1, 0xf5);
+        // macOS-like source list colors (solid, no blur).
+        const QColor text    = dark ? QColor(0xf2, 0xf2, 0xf7) : QColor(0x1d, 0x1d, 0x1f);
+        const QColor dim     = dark ? QColor(0xae, 0xae, 0xb2) : QColor(0x6e, 0x6e, 0x73);
+        const QColor accent  = dark ? QColor(0x0a, 0x84, 0xff) : QColor(0x00, 0x7a, 0xff);
+        const QColor hoverBg = dark ? QColor(0x3f, 0x3f, 0x42) : QColor(0xe9, 0xe9, 0xec);
 
         const QRect r = option.rect.adjusted(6, 2, -6, -2);
 
@@ -73,15 +74,16 @@ public:
             f.setLetterSpacing(QFont::AbsoluteSpacing, 0.9);
             p->setFont(f);
             p->setPen(dim);
-            p->drawText(r.adjusted(4, 6, -4, -4),
+            // macOS source-list section labels: small, muted, not forced uppercase.
+            p->drawText(r.adjusted(6, 6, -18, -4),
                         Qt::AlignLeft | Qt::AlignVCenter,
-                        index.data(Qt::DisplayRole).toString().toUpper());
+                        index.data(Qt::DisplayRole).toString());
 
             if (index.model()->hasChildren(index)) {
                 const QTreeView *view = qobject_cast<const QTreeView *>(option.widget);
                 const bool expanded = view ? view->isExpanded(index) : true;
                 p->setPen(dim);
-                p->drawText(r.adjusted(0, 5, -4, -5),
+                p->drawText(r.adjusted(0, 5, -6, -5),
                             Qt::AlignRight | Qt::AlignVCenter,
                             expanded ? QStringLiteral("\u25be") : QStringLiteral("\u25b8"));
             }
@@ -92,7 +94,7 @@ public:
         if (selected || hovered) {
             p->setPen(Qt::NoPen);
             p->setBrush(selected ? accent : hoverBg);
-            p->drawRoundedRect(r, 7, 7);
+            p->drawRoundedRect(r, 6, 6);
         }
 
         const QColor dot(index.data(ColorRole).toString());
@@ -152,33 +154,38 @@ Sidebar::Sidebar(SessionStore *store, QWidget *parent)
 
     auto *header = new QHBoxLayout;
     header->setContentsMargins(2, 0, 0, 0);
-    auto *title = new QLabel(tr("SESIONES"), this);
+    auto *title = new QLabel(tr("SESSIONS"), this);
     title->setObjectName(QStringLiteral("SidebarTitle"));
     header->addWidget(title);
     header->addStretch(1);
 
     auto *addButton = new QToolButton(this);
+    addButton->setObjectName(QStringLiteral("SidebarIconButton"));
     addButton->setText(QStringLiteral("+"));
     addButton->setToolTip(tr("Add connection or local terminal"));
     addButton->setPopupMode(QToolButton::InstantPopup);
-    addButton->setFixedSize(24, 24);
+    addButton->setAutoRaise(true);
+    addButton->setFixedSize(26, 24);
     auto *addMenu = new QMenu(addButton);
-    QAction *localAction = addMenu->addAction(tr("Nueva terminal local"));
-    auto *connMenu = addMenu->addMenu(tr("Nueva conexión"));
+    // Sidebar "+" menu: local terminal or a new remote connection (SSH/Telnet).
+    QAction *localAction = addMenu->addAction(tr("New terminal"));
+    auto *connMenu = addMenu->addMenu(tr("New connection"));
     QAction *sshAction = connMenu->addAction(tr("SSH"));
     QAction *telnetAction = connMenu->addAction(tr("Telnet"));
     addButton->setMenu(addMenu);
     header->addWidget(addButton);
 
     auto *hideButton = new QToolButton(this);
+    hideButton->setObjectName(QStringLiteral("SidebarIconButton"));
     hideButton->setText(QStringLiteral("\u2039"));
-    hideButton->setToolTip(tr("Ocultar panel de sesiones (Ctrl+B)"));
-    hideButton->setFixedSize(24, 24);
+    hideButton->setToolTip(tr("Hide sessions panel (Ctrl+B)"));
+    hideButton->setAutoRaise(true);
+    hideButton->setFixedSize(26, 24);
     header->addWidget(hideButton);
     layout->addLayout(header);
 
     m_filter = new QLineEdit(this);
-    m_filter->setPlaceholderText(tr("Buscar servidor, usuario…"));
+    m_filter->setPlaceholderText(tr("Search server, user…"));
     m_filter->setClearButtonEnabled(true);
     layout->addWidget(m_filter);
 
@@ -293,7 +300,7 @@ void Sidebar::buildTree()
     });
 
     const auto groupNameFor = [](const Session &s) {
-        return s.group.trimmed().isEmpty() ? QStringLiteral("Servidores")
+        return s.group.trimmed().isEmpty() ? QStringLiteral("Servers")
                                            : s.group.trimmed();
     };
 
@@ -306,9 +313,9 @@ void Sidebar::buildTree()
         item->setData(0, TypeRole, int(s.type));
         item->setData(0, ColorRole, Session::colorForTag(s.colorTag));
         item->setData(0, TargetRole,
-                      s.isLocal() ? tr("Terminal local") : s.displayTarget());
-        item->setToolTip(0, QStringLiteral("%1\n%2\nAutenticación: %3")
-                                .arg(s.name, s.isLocal() ? s.shell : s.displayTarget(),
+                      s.isLocal() ? tr("Local terminal") : s.displayTarget());
+        item->setToolTip(0, QStringLiteral("%1\n%2\nAuthentication: %3")
+                                .arg(s.name,  s.isLocal() ? s.shell : s.displayTarget(),
                                      s.isLocal() ? tr("—") : Session::authName(s.auth)));
         item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
     };
@@ -329,15 +336,15 @@ void Sidebar::buildTree()
 
         for (const Session &s : list)
             addSession(groupItem, s, s.group.trimmed().isEmpty()
-                                         ? QStringLiteral("Servidores")
+                                         ? QStringLiteral("Servers")
                                          : s.group.trimmed());
 
         const bool expand = m_expandedGroups.isEmpty()
                             || m_expandedGroups.contains(title)
-                            || title == QLatin1String("Favoritos")
-                            || title == QLatin1String("Recientes")
-                            || title == QLatin1String("Servidores")
-                            || title == QLatin1String("Locales");
+                            || title == QLatin1String("Favorites")
+                            || title == QLatin1String("Recent")
+                            || title == QLatin1String("Servers")
+                            || title == QLatin1String("Local");
         groupItem->setExpanded(expand);
     };
 
@@ -346,7 +353,7 @@ void Sidebar::buildTree()
         if (s.favorite)
             favorites.append(s);
     }
-    addGroup(tr("Favoritos"), favorites);
+    addGroup(tr("Favorites"), favorites);
 
     QVector<Session> recents;
     for (const Session &s : sessions) {
@@ -358,7 +365,7 @@ void Sidebar::buildTree()
     });
     if (recents.size() > 15)
         recents.resize(15);
-    addGroup(tr("Recientes"), recents);
+    addGroup(tr("Recent"), recents);
 
     QStringList groups;
     for (const Session &s : sessions) {
@@ -367,10 +374,10 @@ void Sidebar::buildTree()
             groups.append(g);
     }
     std::sort(groups.begin(), groups.end(), [](const QString &a, const QString &b) {
-        if (a == QLatin1String("Locales")) return true;
-        if (b == QLatin1String("Locales")) return false;
-        if (a == QLatin1String("Servidores")) return true;
-        if (b == QLatin1String("Servidores")) return false;
+        if (a == QLatin1String("Local")) return true;
+        if (b == QLatin1String("Local")) return false;
+        if (a == QLatin1String("Servers")) return true;
+        if (b == QLatin1String("Servers")) return false;
         return a.localeAwareCompare(b) < 0;
     });
 
@@ -420,7 +427,7 @@ void Sidebar::updateCount()
     int locals = 0;
     for (const Session &s : m_store->sessions())
         (s.isLocal() ? locals : servers)++;
-    m_count->setText(tr("%1 servidores · %2 local").arg(servers).arg(locals));
+    m_count->setText(tr("%1 servers · %2 local").arg(servers).arg(locals));
 }
 
 void Sidebar::selectSession(const QString &id)
@@ -440,8 +447,10 @@ void Sidebar::showContextMenu(const QPoint &pos)
     QTreeWidgetItem *item = m_tree->itemAt(pos);
     if (!item || item->data(0, IsGroupRole).toBool()) {
         QMenu menu(this);
-        menu.addAction(tr("Nueva conexión SSH…"), this, &Sidebar::newSshRequested);
-        menu.addAction(tr("Nueva terminal local"), this, &Sidebar::newLocalRequested);
+        auto *connMenu = menu.addMenu(tr("New connection"));
+        connMenu->addAction(tr("SSH"), this, &Sidebar::newSshRequested);
+        connMenu->addAction(tr("Telnet"), this, &Sidebar::newTelnetRequested);
+        menu.addAction(tr("New terminal"), this, &Sidebar::newLocalRequested);
         menu.exec(m_tree->viewport()->mapToGlobal(pos));
         return;
     }
@@ -453,21 +462,21 @@ void Sidebar::showContextMenu(const QPoint &pos)
     const QString groupName = item->parent() ? item->parent()->text(0).split("  ·").first() : QString();
 
     QMenu menu(this);
-    QAction *connectAction = menu.addAction(tr("Conectar"));
-    QAction *editAction = menu.addAction(tr("Editar…"));
+    QAction *connectAction = menu.addAction(tr("Connect"));
+    QAction *editAction = menu.addAction(tr("Edit…"));
     QAction *favoriteAction = menu.addAction(
-        s.favorite ? tr("Quitar de favoritos") : tr("Añadir a favoritos"));
-    QAction *duplicateAction = menu.addAction(tr("Duplicar"));
+        s.favorite ? tr("Remove from favorites") : tr("Add to favorites"));
+    QAction *duplicateAction = menu.addAction(tr("Duplicate"));
     menu.addSeparator();
     QAction *keyAction = nullptr;
     QAction *copyCommandAction = nullptr;
     if (!s.isLocal()) {
-        keyAction = menu.addAction(tr("Instalar llave pública en el servidor…"));
-        copyCommandAction = menu.addAction(tr("Copiar comando SSH"));
+        keyAction = menu.addAction(tr("Install public key on server…"));
+        copyCommandAction = menu.addAction(tr("Copy SSH command"));
         menu.addSeparator();
     }
-    if (groupName == tr("Recientes") || groupName == QStringLiteral("Recientes")) {
-        QAction *removeFromRecent = menu.addAction(tr("Quitar de recientes"));
+    if (groupName == tr("Recent") || groupName == QStringLiteral("Recent")) {
+        QAction *removeFromRecent = menu.addAction(tr("Remove from recent"));
         QAction *chosen2 = menu.exec(m_tree->viewport()->mapToGlobal(pos));
         if (!chosen2)
             return;
@@ -485,7 +494,7 @@ void Sidebar::showContextMenu(const QPoint &pos)
         }
         return;
     }
-    QAction *deleteAction = menu.addAction(tr("Eliminar…"));
+    QAction *deleteAction = menu.addAction(tr("Delete…"));
 
     QAction *chosen = menu.exec(m_tree->viewport()->mapToGlobal(pos));
     if (!chosen)

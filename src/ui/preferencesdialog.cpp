@@ -22,7 +22,7 @@ PreferencesDialog::PreferencesDialog(const QString &fontFamily, int fontSize,
                                      const QString &language, QWidget *parent)
     : QDialog(parent)
 {
-    setWindowTitle(tr("Preferencias de QTerm2"));
+    setWindowTitle(tr("Preferences de QTerm2"));
     setMinimumWidth(520);
 
     auto *layout = new QVBoxLayout(this);
@@ -36,18 +36,18 @@ PreferencesDialog::PreferencesDialog(const QString &fontFamily, int fontSize,
                                ? QFontDatabase::systemFont(QFontDatabase::FixedFont).family()
                                : fontFamily;
     m_font->setCurrentFont(QFont(family));
-    form->addRow(tr("Fuente"), m_font);
+    form->addRow(tr("Font"), m_font);
 
     m_size = new QSpinBox(this);
     m_size->setRange(6, 40);
     m_size->setValue(fontSize);
     m_size->setSuffix(tr(" pt"));
-    form->addRow(tr("Tamaño"), m_size);
+    form->addRow(tr("Size"), m_size);
 
     m_scrollback = new QSpinBox(this);
     m_scrollback->setRange(0, 200000);
     m_scrollback->setSingleStep(1000);
-    m_scrollback->setSuffix(tr(" líneas"));
+    m_scrollback->setSuffix(tr(" lines"));
     m_scrollback->setValue(scrollback);
     form->addRow(tr("Historial"), m_scrollback);
 
@@ -58,15 +58,15 @@ PreferencesDialog::PreferencesDialog(const QString &fontFamily, int fontSize,
     const QString style = TerminalWidget::cursorStyleName(
         TerminalWidget::cursorStyleFromName(cursorStyle));
     m_cursor->setCurrentIndex(qMax(0, m_cursor->findData(style)));
-    form->addRow(tr("Forma del cursor"), m_cursor);
+    form->addRow(tr("Cursor shape"), m_cursor);
 
-    m_blink = new QCheckBox(tr("Cursor parpadeante"), this);
+    m_blink = new QCheckBox(tr("Blinking cursor"), this);
     m_blink->setChecked(blink);
     m_blink->setToolTip(tr("Uncheck to keep cursor always visible."));
     form->addRow(QString(), m_blink);
 
     m_shell = new QLineEdit(shell, this);
-    auto *browse = new QPushButton(tr("Examinar…"), this);
+    auto *browse = new QPushButton(tr("Browse…"), this);
     auto *shellRow = new QWidget(this);
     auto *shellLayout = new QHBoxLayout(shellRow);
     shellLayout->setContentsMargins(0, 0, 0, 0);
@@ -99,13 +99,13 @@ PreferencesDialog::PreferencesDialog(const QString &fontFamily, int fontSize,
     layout->addWidget(hint);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
-    auto *save = buttons->addButton(tr("Guardar"), QDialogButtonBox::AcceptRole);
+    auto *save = buttons->addButton(tr("Save"), QDialogButtonBox::AcceptRole);
     save->setDefault(true);
     layout->addWidget(buttons);
 
     connect(browse, &QPushButton::clicked, this, [this] {
         const QString file = QFileDialog::getOpenFileName(
-            this, tr("Seleccionar shell"), QStringLiteral("/bin"));
+            this, tr("Select shell"), QStringLiteral("/bin"));
         if (!file.isEmpty())
             m_shell->setText(file);
     });

@@ -44,7 +44,7 @@ bool SettingsStore::initialize(QString *errorMessage)
 {
     if (!m_database || !m_database->isOpen()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("La base de datos no está abierta.");
+            *errorMessage = QStringLiteral("The database is not open.");
         return false;
     }
     return true;
@@ -78,7 +78,7 @@ bool SettingsStore::setValue(const QString &key, const QVariant &value,
 {
     if (!m_database || !m_database->isOpen()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("La base de datos no está abierta.");
+            *errorMessage = QStringLiteral("The database is not open.");
         return false;
     }
     QSqlQuery query(m_database->handle());
@@ -101,7 +101,7 @@ bool SettingsStore::remove(const QString &key, QString *errorMessage)
 {
     if (!m_database || !m_database->isOpen()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("La base de datos no está abierta.");
+            *errorMessage = QStringLiteral("The database is not open.");
         return false;
     }
     QSqlQuery query(m_database->handle());

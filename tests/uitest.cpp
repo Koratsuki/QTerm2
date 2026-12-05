@@ -156,9 +156,9 @@ int main(int argc, char *argv[])
             }
             return -1;
         };
-        const int favoritesIndex = groupIndex(QStringLiteral("Favoritos"));
-        const int recentsIndex = groupIndex(QStringLiteral("Recientes"));
-        const int localsIndex = groupIndex(QStringLiteral("Locales"));
+        const int favoritesIndex = groupIndex(QStringLiteral("Favorites"));
+        const int recentsIndex = groupIndex(QStringLiteral("Recent"));
+        const int localsIndex = groupIndex(QStringLiteral("Local"));
         check(favoritesIndex >= 0, "favorites group is shown");
         check(recentsIndex >= 0, "recent group is shown");
         check(favoritesIndex >= 0 && recentsIndex > favoritesIndex,
@@ -409,13 +409,13 @@ int main(int argc, char *argv[])
 
         edit->setText(QStringLiteral("nginx"));
         check(list && list->count() == 2, "global search finds all matches");
-        check(hint && hint->text().contains(QStringLiteral("2 coincidencias")),
+        check(hint && hint->text().contains(QStringLiteral("2 matches")),
               "global search counts matches");
         check(list && list->item(0)->data(Qt::UserRole).toInt() == 0,
               "first match points at the first target");
         check(list && list->item(0)->data(Qt::UserRole + 1).toInt() == 2,
               "match line is zero-based internally");
-        check(list && list->item(0)->text().contains(QStringLiteral("línea 3")),
+        check(list && list->item(0)->text().contains(QStringLiteral("line 3")),
               "match line is displayed one-based");
         check(list && list->item(1)->data(Qt::UserRole).toInt() == 1,
               "second match points at the second target");
@@ -431,7 +431,7 @@ int main(int argc, char *argv[])
             empty.findChild<QLineEdit *>(QStringLiteral("GlobalSearchEdit"));
         auto *emptyHint = empty.findChild<QLabel *>(QStringLiteral("GlobalSearchHint"));
         emptyEdit->setText(QStringLiteral("zzz"));
-        check(emptyHint->text().contains(QStringLiteral("Sin coincidencias")),
+        check(emptyHint && emptyHint->text().contains(QStringLiteral("No matches")),
               "empty global search result is explained");
     }
 
@@ -441,22 +441,22 @@ int main(int argc, char *argv[])
 
         qterm2::Command ssh;
         ssh.id = QStringLiteral("qterm2.newSsh");
-        ssh.title = QStringLiteral("Nueva conexión SSH");
-        ssh.category = QStringLiteral("Archivo");
+        ssh.title = QStringLiteral("New SSH connection");
+        ssh.category = QStringLiteral("File");
         ssh.shortcut = QKeySequence(QStringLiteral("Ctrl+N"));
         ssh.action = [] {};
         commands.append(ssh);
 
         qterm2::Command theme;
         theme.id = QStringLiteral("qterm2.darkTheme");
-        theme.title = QStringLiteral("Tema oscuro");
-        theme.category = QStringLiteral("Ver");
+        theme.title = QStringLiteral("Dark theme");
+        theme.category = QStringLiteral("View");
         theme.action = [] {};
         commands.append(theme);
 
         qterm2::Command disabled;
         disabled.id = QStringLiteral("qterm2.disabled");
-        disabled.title = QStringLiteral("Comando desactivado");
+        disabled.title = QStringLiteral("Disabled command");
         disabled.category = QStringLiteral("General");
         disabled.enabled = false;
         disabled.action = [] {};
@@ -475,10 +475,10 @@ int main(int argc, char *argv[])
         edit->setText(QStringLiteral("ssh"));
         check(list && !list->item(0)->isHidden(), "title token matches");
         check(list && list->item(1)->isHidden(), "unrelated command is filtered out");
-        check(hint && hint->text().contains(QStringLiteral("1 comandos")),
+        check(hint && hint->text().contains(QStringLiteral("1 commands")),
               "palette hint counts matches");
 
-        edit->setText(QStringLiteral("ver tema"));
+        edit->setText(QStringLiteral("view dark"));
         check(list && list->item(1)->isHidden() == false,
               "tokens match across category and title");
         check(list && list->item(0)->isHidden(), "first command is filtered out");
@@ -486,10 +486,10 @@ int main(int argc, char *argv[])
         edit->setText(QStringLiteral("zzz"));
         check(list && list->item(0)->isHidden() && list->item(1)->isHidden(),
               "no-match filter hides everything");
-        check(hint && hint->text().contains(QStringLiteral("Sin coincidencias")),
+        check(hint && hint->text().contains(QStringLiteral("No matches")),
               "empty result is explained");
 
-        edit->setText(QStringLiteral("tema"));
+        edit->setText(QStringLiteral("dark"));
         QMetaObject::invokeMethod(edit, "returnPressed", Qt::DirectConnection);
         checkEqual(dialog.selectedCommandId(), QStringLiteral("qterm2.darkTheme"),
                    "palette returns the selected command id");
@@ -518,7 +518,7 @@ int main(int argc, char *argv[])
               "agent socket is displayed");
         // No translator is installed in the test binary, so tr() returns the
         // source string.
-        check(state && state->text() == QStringLiteral("Agente disponible · 1 identidades."),
+        check(state && state->text() == QStringLiteral("Agent available · 1 identities."),
               "agent state is displayed with the identity count");
         check(refresh != nullptr, "agent dialog can refresh");
     }

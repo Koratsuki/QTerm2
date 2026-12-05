@@ -50,7 +50,7 @@ QByteArray Crypto::deriveKey(const QByteArray &password, const QByteArray &salt,
                              quint32 iterations, QString *errorMessage)
 {
     if (password.isEmpty()) {
-        setError(errorMessage, QStringLiteral("Se requiere una contraseña."));
+        setError(errorMessage, QStringLiteral("A password is required."));
         return {};
     }
     if (static_cast<int>(salt.size()) < 8) {
@@ -76,7 +76,7 @@ QByteArray Crypto::deriveKey(const QByteArray &password, const QByteArray &salt,
         reinterpret_cast<unsigned char *>(key.data()));
     if (rc != 1) {
         setError(errorMessage,
-                 QStringLiteral("No se pudo derivar la clave (PBKDF2 falló)."));
+                 QStringLiteral("Could not derive key (PBKDF2 failed)."));
         return {};
     }
     return key;
@@ -110,7 +110,7 @@ bool Crypto::encrypt(const QByteArray &plaintext, const QString &password,
     ciphertext.clear();
 
     if (password.isEmpty()) {
-        setError(errorMessage, QStringLiteral("Se requiere una contraseña."));
+        setError(errorMessage, QStringLiteral("A password is required."));
         return false;
     }
 
@@ -119,7 +119,7 @@ bool Crypto::encrypt(const QByteArray &plaintext, const QString &password,
     QByteArray salt = randomBytes(kSaltBytes);
     QByteArray nonce = randomBytes(kNonceBytes);
     if (salt.size() != kSaltBytes || nonce.size() != kNonceBytes) {
-        setError(errorMessage, QStringLiteral("No se pudo generar la sal o el nonce."));
+        setError(errorMessage, QStringLiteral("Could not generate salt or nonce."));
         return false;
     }
 
@@ -199,18 +199,18 @@ bool Crypto::decrypt(const QByteArray &ciphertext, const QString &password,
     plaintext.clear();
 
     if (password.isEmpty()) {
-        setError(errorMessage, QStringLiteral("Se requiere una contraseña."));
+        setError(errorMessage, QStringLiteral("A password is required."));
         return false;
     }
     if (ciphertext.size() < kMinBlobBytes) {
         setError(errorMessage,
-                 QStringLiteral("El archivo no tiene el formato de exportación cifrada "
+                 QStringLiteral("The file does not have the encrypted export format "
                                 "de QTerm2."));
         return false;
     }
     if (std::memcmp(ciphertext.constData(), kMagic, sizeof(kMagic)) != 0) {
         setError(errorMessage,
-                 QStringLiteral("El archivo no está cifrado por QTerm2 (cabecera "
+                 QStringLiteral("The file is not encrypted by QTerm2 (header "
                                 "desconocida)."));
         return false;
     }
@@ -228,7 +228,7 @@ bool Crypto::decrypt(const QByteArray &ciphertext, const QString &password,
     const quint32 iterations = qFromBigEndian(beIterations);
     if (iterations < kMinIterations || iterations > kMaxIterations) {
         setError(errorMessage,
-                 QStringLiteral("El archivo declara un número de iteraciones no válido."));
+                 QStringLiteral("The file declares an invalid iteration count."));
         return false;
     }
 
@@ -291,7 +291,7 @@ bool Crypto::decrypt(const QByteArray &ciphertext, const QString &password,
 
     if (!ok) {
         setError(errorMessage,
-                 QStringLiteral("No se pudo descifrar: contraseña incorrecta o archivo "
+                 QStringLiteral("Could not decrypt: wrong password or file "
                                 "alterado."));
         return false;
     }

@@ -39,7 +39,7 @@ bool AppPaths::ensure(QString *errorMessage) const
     for (const QString &dir : { configDir, dataDir, cacheDir }) {
         if (!QDir().mkpath(dir)) {
             if (errorMessage)
-                *errorMessage = QStringLiteral("No se pudo crear el directorio %1").arg(dir);
+                *errorMessage = QStringLiteral("Could not create directory %1").arg(dir);
             return false;
         }
         // The database holds hosts, usernames and private-key paths.  Keep the

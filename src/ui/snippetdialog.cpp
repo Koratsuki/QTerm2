@@ -50,7 +50,7 @@ SnippetDialog::SnippetDialog(SnippetStore *store, const Session &context,
 
     m_filter = new QLineEdit(left);
     m_filter->setObjectName(QStringLiteral("SnippetFilter"));
-    m_filter->setPlaceholderText(tr("Filtrar snippets…"));
+    m_filter->setPlaceholderText(tr("Filter snippets…"));
     m_filter->setClearButtonEnabled(true);
     leftLayout->addWidget(m_filter);
 
@@ -60,7 +60,7 @@ SnippetDialog::SnippetDialog(SnippetStore *store, const Session &context,
     m_list->setSelectionMode(QAbstractItemView::SingleSelection);
     leftLayout->addWidget(m_list, 1);
 
-    m_new = new QPushButton(tr("Nuevo"), left);
+    m_new = new QPushButton(tr("New"), left);
     m_new->setObjectName(QStringLiteral("SnippetNewButton"));
     leftLayout->addWidget(m_new);
     splitter->addWidget(left);
@@ -75,17 +75,17 @@ SnippetDialog::SnippetDialog(SnippetStore *store, const Session &context,
     form->setLabelAlignment(Qt::AlignLeft);
     m_name = new QLineEdit(right);
     m_name->setObjectName(QStringLiteral("SnippetName"));
-    form->addRow(tr("Nombre"), m_name);
+    form->addRow(tr("Name"), m_name);
     rightLayout->addLayout(form);
 
-    rightLayout->addWidget(new QLabel(tr("Comando"), right));
+    rightLayout->addWidget(new QLabel(tr("Command"), right));
     m_command = new QLineEdit(right);
     m_command->setObjectName(QStringLiteral("SnippetCommand"));
     m_command->setPlaceholderText(
         tr("systemctl status ${name}"));
     rightLayout->addWidget(m_command);
 
-    rightLayout->addWidget(new QLabel(tr("Descripción"), right));
+    rightLayout->addWidget(new QLabel(tr("Description"), right));
     m_description = new QPlainTextEdit(right);
     m_description->setObjectName(QStringLiteral("SnippetDescription"));
     m_description->setMaximumHeight(90);
@@ -95,7 +95,7 @@ SnippetDialog::SnippetDialog(SnippetStore *store, const Session &context,
     auto *previewLayout = new QVBoxLayout(previewBox);
     previewLayout->setContentsMargins(0, 6, 0, 0);
     previewLayout->setSpacing(4);
-    previewLayout->addWidget(new QLabel(tr("Vista previa para esta sesión"), right));
+    previewLayout->addWidget(new QLabel(tr("Preview for this session"), right));
     m_preview = new QLabel(previewBox);
     m_preview->setObjectName(QStringLiteral("SnippetPreview"));
     m_preview->setWordWrap(true);
@@ -109,11 +109,11 @@ SnippetDialog::SnippetDialog(SnippetStore *store, const Session &context,
     rightLayout->addStretch(1);
 
     auto *actions = new QHBoxLayout;
-    m_save = new QPushButton(tr("Guardar"), right);
+    m_save = new QPushButton(tr("Save"), right);
     m_save->setObjectName(QStringLiteral("SnippetSaveButton"));
-    m_delete = new QPushButton(tr("Eliminar"), right);
+    m_delete = new QPushButton(tr("Delete"), right);
     m_delete->setObjectName(QStringLiteral("SnippetDeleteButton"));
-    m_insert = new QPushButton(tr("Insertar en la terminal"), right);
+    m_insert = new QPushButton(tr("Insert en la terminal"), right);
     m_insert->setObjectName(QStringLiteral("SnippetInsertButton"));
     actions->addWidget(m_save);
     actions->addWidget(m_delete);
@@ -126,7 +126,7 @@ SnippetDialog::SnippetDialog(SnippetStore *store, const Session &context,
     splitter->setStretchFactor(1, 2);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
-    buttons->button(QDialogButtonBox::Close)->setText(tr("Cerrar"));
+    buttons->button(QDialogButtonBox::Close)->setText(tr("Close"));
     layout->addWidget(buttons);
 
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -205,7 +205,7 @@ void SnippetDialog::saveCurrent()
     const QString command = m_command->text().trimmed();
     if (name.isEmpty() || command.isEmpty()) {
         QMessageBox::warning(this, tr("Snippet incompleto"),
-                             tr("El nombre y el comando son obligatorios."));
+                             tr("Name and command are required."));
         return;
     }
 
@@ -225,8 +225,8 @@ void SnippetDialog::deleteCurrent()
 {
     if (!m_store || m_currentId.isEmpty())
         return;
-    if (QMessageBox::question(this, tr("Eliminar snippet"),
-                              tr("¿Eliminar «%1»?").arg(m_name->text().trimmed()))
+    if (QMessageBox::question(this, tr("Delete snippet"),
+                              tr("Delete \"%1\"?").arg(m_name->text().trimmed()))
         != QMessageBox::Yes)
         return;
 
@@ -253,7 +253,7 @@ void SnippetDialog::updatePreview()
 {
     const QString command = m_command->text().trimmed();
     if (command.isEmpty()) {
-        m_preview->setText(tr("(sin comando)"));
+        m_preview->setText(tr("(no command)"));
         m_insert->setEnabled(false);
         return;
     }

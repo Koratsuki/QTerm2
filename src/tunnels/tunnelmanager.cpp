@@ -166,21 +166,21 @@ bool TunnelManager::isPortInUse(int port, const QString &host) const
 QStringList TunnelManager::buildArgs(const TunnelConfig &cfg, QString *error) const
 {
     if (cfg.host.trimmed().isEmpty()) {
-        if (error) *error = tr("El host del túnel está vacío.");
+        if (error) *error = tr("Tunnel host is empty.");
         return {};
     }
     if (!Session::isSafeArgument(cfg.host) || !Session::isSafeArgument(cfg.user)
         || !Session::isSafeArgument(cfg.proxyJump)) {
-        if (error) *error = tr("El túnel contiene parámetros no seguros.");
+        if (error) *error = tr("The tunnel contains unsafe parameters.");
         return {};
     }
     if (cfg.forward.listenPort < 1 || cfg.forward.listenPort > 65535) {
-        if (error) *error = tr("Puerto de escucha inválido.");
+        if (error) *error = tr("Invalid listen port.");
         return {};
     }
     if (cfg.forward.type != PortForward::Type::Dynamic) {
         if (cfg.forward.targetHost.trimmed().isEmpty() || cfg.forward.targetPort < 1) {
-            if (error) *error = tr("Destino del reenvío inválido.");
+            if (error) *error = tr("Invalid forward destination.");
             return {};
         }
     }
@@ -265,7 +265,7 @@ void TunnelManager::scheduleReconnect(const QString &id)
     if (!rt || !rt->config.autoReconnect)
         return;
     if (rt->reconnectAttempts >= kMaxReconnectAttempts) {
-        rt->lastError = tr("Reconexión automática agotada tras %1 intentos.").arg(kMaxReconnectAttempts);
+        rt->lastError = tr("Automatic reconnection exhausted after %1 attempts.").arg(kMaxReconnectAttempts);
         emit tunnelStateChanged(id, rt->state, rt->lastError);
         emit tunnelsChanged();
         return;
@@ -293,7 +293,7 @@ bool TunnelManager::startTunnel(const QString &id, QString *error)
 {
     TunnelRuntime *rt = find(id);
     if (!rt) {
-        if (error) *error = tr("Túnel no encontrado.");
+        if (error) *error = tr("Tunnel not found.");
         return false;
     }
     if (rt->state == TunnelState::Running || rt->state == TunnelState::Starting)
@@ -302,7 +302,7 @@ bool TunnelManager::startTunnel(const QString &id, QString *error)
     const PortForward &f = rt->config.forward;
     if (isPortInUse(f.listenPort, f.listenHost)) {
         rt->state = TunnelState::Error;
-        rt->lastError = tr("El puerto %1 ya está en uso.").arg(f.listenPort);
+        rt->lastError = tr("Port %1 is already in use.").arg(f.listenPort);
         emit tunnelStateChanged(id, rt->state, rt->lastError);
         emit tunnelsChanged();
         if (error) *error = rt->lastError;
@@ -343,14 +343,14 @@ bool TunnelManager::startTunnel(const QString &id, QString *error)
     rt->state = TunnelState::Starting;
     rt->lastError.clear();
     rt->log.clear();
-    appendLog(id, tr("Iniciando túnel: ssh %1").arg(args.join(QLatin1Char(' '))));
+    appendLog(id, tr("Starting tunnel: ssh %1").arg(args.join(QLatin1Char(' '))));
     emit tunnelStateChanged(id, rt->state, QString());
     emit tunnelsChanged();
 
     rt->process->start(QStringLiteral("ssh"), args);
     if (!rt->process->waitForStarted(3000)) {
         rt->state = TunnelState::Error;
-        rt->lastError = tr("No se pudo iniciar ssh para el túnel.");
+        rt->lastError = tr("Could not start ssh for the tunnel.");
         emit tunnelStateChanged(id, rt->state, rt->lastError);
         emit tunnelsChanged();
         if (error) *error = rt->lastError;
@@ -369,7 +369,7 @@ void TunnelManager::stopTunnel(const QString &id)
     clearReconnect(id);
     rt->reconnectAttempts = 0;
     if (rt->process && rt->process->state() != QProcess::NotRunning) {
-        appendLog(id, tr("Deteniendo túnel…"));
+        appendLog(id, tr("Stopping tunnel…"));
         rt->process->terminate();
         if (!rt->process->waitForFinished(2000))
             rt->process->kill();
@@ -432,10 +432,10 @@ void TunnelManager::onProcessFinished(const QString &id, int exitCode, QProcess:
     rt->state = (status == QProcess::CrashExit || exitCode != 0) ? TunnelState::Error : TunnelState::Stopped;
     if (rt->state == TunnelState::Error && wasRunning) {
         rt->lastError = rt->log.trimmed().isEmpty()
-            ? tr("El túnel terminó con código %1.").arg(exitCode)
+            ? tr("The tunnel exited with code %1.").arg(exitCode)
             : rt->log.trimmed().section(QLatin1Char('\n'), -3); // tail-ish summary
     }
-    appendLog(id, tr("Proceso finalizado (código %1).").arg(exitCode));
+    appendLog(id, tr("Process finished (code %1).").arg(exitCode));
     emit tunnelStateChanged(id, rt->state, rt->lastError);
     emit tunnelsChanged();
     if (!intentional && rt->config.autoReconnect && wasRunning)

@@ -18,7 +18,7 @@ ProcessSpec SessionLauncher::specFor(const Session &session)
         ProcessSpec spec;
         if (!Session::isSafeArgument(session.host)
             || !Session::isSafeArgument(session.user)) {
-            spec.error = QObject::tr("La sesión Telnet contiene un host o usuario no seguro.");
+            spec.error = QObject::tr("The Telnet session contains an unsafe host or user.");
             return spec;
         }
         spec.program = QStringLiteral("telnet");
@@ -27,7 +27,7 @@ ProcessSpec SessionLauncher::specFor(const Session &session)
         if (session.port != 23 && session.port > 0)
             spec.args << QString::number(session.port);
         spec.ok = !session.host.isEmpty();
-        if (!spec.ok) spec.error = QObject::tr("Falta el host para la conexión Telnet.");
+        if (!spec.ok) spec.error = QObject::tr("Host is missing for the Telnet connection.");
         return spec;
     }
 

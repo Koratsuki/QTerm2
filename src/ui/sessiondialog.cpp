@@ -49,13 +49,13 @@ QIcon colorIcon(const QString &colorTag)
 
 QString colorLabel(const QString &tag)
 {
-    if (tag == QLatin1String("green"))  return QObject::tr("Verde");
-    if (tag == QLatin1String("purple")) return QObject::tr("Morado");
-    if (tag == QLatin1String("orange")) return QObject::tr("Naranja");
-    if (tag == QLatin1String("red"))    return QObject::tr("Rojo");
-    if (tag == QLatin1String("yellow")) return QObject::tr("Amarillo");
-    if (tag == QLatin1String("gray"))   return QObject::tr("Gris");
-    return QObject::tr("Azul");
+    if (tag == QLatin1String("green"))  return QObject::tr("Green");
+    if (tag == QLatin1String("purple")) return QObject::tr("Purple");
+    if (tag == QLatin1String("orange")) return QObject::tr("Orange");
+    if (tag == QLatin1String("red"))    return QObject::tr("Red");
+    if (tag == QLatin1String("yellow")) return QObject::tr("Yellow");
+    if (tag == QLatin1String("gray"))   return QObject::tr("Gray");
+    return QObject::tr("Blue");
 }
 
 QWidget *rowWidget(std::initializer_list<QWidget *> widgets, QWidget *parent)
@@ -77,14 +77,12 @@ public:
     KeyGenDialog(const Session &session, QWidget *parent = nullptr)
         : QDialog(parent)
     {
-        setWindowTitle(tr("Generar llave SSH ed25519"));
+        setWindowTitle(tr("Generate key SSH ed25519"));
         setMinimumWidth(520);
 
         auto *layout = new QVBoxLayout(this);
         auto *intro = new QLabel(tr(
-            "Se creará una llave ed25519 en tu carpeta ~/.ssh. "
-            "La llave privada nunca sale de este equipo; la pública se puede "
-            "instalar en el servidor desde el menú de la sesión."), this);
+            "An ed25519 key will be created in your ~/.ssh folder. The private key never leaves this machine; the public key can be installed on the server from the session menu."), this);
         intro->setWordWrap(true);
         intro->setObjectName(QStringLiteral("Hint"));
         layout->addWidget(intro);
@@ -102,14 +100,14 @@ public:
         }
 
         m_path = new QLineEdit(suggested, this);
-        auto *browse = new QPushButton(tr("Examinar…"), this);
+        auto *browse = new QPushButton(tr("Browse…"), this);
         form->addRow(tr("Ruta de la llave"), rowWidget({ m_path, browse }, this));
 
         m_comment = new QLineEdit(this);
         const QString who = session.user.isEmpty() ? QString::fromLocal8Bit(qgetenv("USER")) : session.user;
         m_comment->setText(QStringLiteral("%1@%2").arg(who,
                             session.host.isEmpty() ? QStringLiteral("qterm2") : session.host));
-        form->addRow(tr("Comentario"), m_comment);
+        form->addRow(tr("Comment"), m_comment);
 
         m_passphrase = new QLineEdit(this);
         m_passphrase->setEchoMode(QLineEdit::Password);
@@ -120,19 +118,19 @@ public:
         m_confirm->setEchoMode(QLineEdit::Password);
         form->addRow(tr("Repetir passphrase"), m_confirm);
 
-        auto *show = new QCheckBox(tr("Mostrar passphrase"), this);
+        auto *show = new QCheckBox(tr("Show passphrase"), this);
         form->addRow(QString(), show);
         layout->addLayout(form);
 
         auto *warning = new QLabel(tr(
-            "Sin passphrase la llave queda protegida únicamente por los permisos "
-            "del archivo (0600). ssh-agent evita escribirla en cada conexión."), this);
+            "Without a passphrase, the key is protected only by file permissions "
+            "del archivo (0600). ssh-agent evita escribirla en cada connection."), this);
         warning->setWordWrap(true);
         warning->setObjectName(QStringLiteral("Hint"));
         layout->addWidget(warning);
 
         auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
-        auto *create = buttons->addButton(tr("Generar llave"), QDialogButtonBox::AcceptRole);
+        auto *create = buttons->addButton(tr("Generate key"), QDialogButtonBox::AcceptRole);
         create->setDefault(true);
         layout->addWidget(buttons);
 
@@ -143,8 +141,8 @@ public:
         });
         connect(browse, &QPushButton::clicked, this, [this] {
             const QString file = QFileDialog::getSaveFileName(
-                this, tr("Guardar llave privada"), m_path->text(),
-                tr("Llaves SSH (*)"));
+                this, tr("Save llave privada"), m_path->text(),
+                tr("SSH keys (*)"));
             if (!file.isEmpty())
                 m_path->setText(file);
         });
@@ -160,7 +158,7 @@ public:
         const QString path = keyPath();
         if (path.isEmpty()) {
             QMessageBox::warning(this, tr("Falta la ruta"),
-                                 tr("Elige dónde guardar la llave privada."));
+                                 tr("Choose where to save the private key."));
             return;
         }
         if (QFileInfo::exists(path) || QFileInfo::exists(path + QStringLiteral(".pub"))) {
@@ -170,12 +168,12 @@ public:
         }
         if (m_passphrase->text() != m_confirm->text()) {
             QMessageBox::warning(this, tr("No coinciden"),
-                                 tr("La passphrase y su confirmación son diferentes."));
+                                 tr("The passphrase and its confirmation do not match."));
             return;
         }
         QString error;
         if (!qterm2::ssh::KeyManager::generateEd25519(path, comment(), m_passphrase->text(), &error)) {
-            QMessageBox::critical(this, tr("No se pudo generar la llave"), error);
+            QMessageBox::critical(this, tr("Could not generate key"), error);
             return;
         }
         QDialog::accept();
@@ -201,7 +199,7 @@ SessionDialog::SessionDialog(const Session &session, const QStringList &groups,
     , m_groups(groups)
 {
     ui->setupUi(this);
-    setWindowTitle(session.id.isEmpty() ? tr("Nueva conexión") : tr("Editar sesión"));
+    setWindowTitle(session.id.isEmpty() ? tr("New connection") : tr("Edit session"));
     setMinimumSize(720, 640);
     resize(780, 720);
 
@@ -214,7 +212,7 @@ SessionDialog::SessionDialog(const Session &session, const QStringList &groups,
     if (m_buttons) {
         m_buttons->clear();
         m_buttons->setStandardButtons(QDialogButtonBox::Cancel);
-        auto *save = m_buttons->addButton(tr("Guardar sesión"), QDialogButtonBox::AcceptRole);
+        auto *save = m_buttons->addButton(tr("Save session"), QDialogButtonBox::AcceptRole);
         save->setDefault(true);
         connect(m_buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
         connect(save, &QPushButton::clicked, this, &SessionDialog::accept);
@@ -250,7 +248,7 @@ void SessionDialog::buildGeneralTab()
 
     m_name = new QLineEdit(page);
     m_name->setPlaceholderText(tr("e.g. Production, NAS, Lab…"));
-    form->addRow(tr("Nombre"), m_name);
+    form->addRow(tr("Name"), m_name);
 
     m_group = new QComboBox(page);
     m_group->setEditable(true);
@@ -259,20 +257,23 @@ void SessionDialog::buildGeneralTab()
         m_group->addItem(QStringLiteral("Servers"));
     if (!m_groups.contains(QStringLiteral("Local")))
         m_group->addItem(QStringLiteral("Local"));
-    form->addRow(tr("Grupo"), m_group);
+    form->addRow(tr("Group"), m_group);
 
+    // Connection type selector. The selected data value is the canonical type
+    // string persisted by Session (ssh/telnet/local).
     m_type = new QComboBox(page);
     m_type->addItem(tr("SSH"), QStringLiteral("ssh"));
     m_type->addItem(tr("Telnet"), QStringLiteral("telnet"));
-    form->addRow(tr("Tipo"), m_type);
+    m_type->addItem(tr("Local"), QStringLiteral("local"));
+    form->addRow(tr("Type"), m_type);
 
     m_color = new QComboBox(page);
     fillColorCombo();
     form->addRow(tr("Color"), m_color);
 
-    m_favorite = new QCheckBox(tr("Marcar como favorito"), page);
+    m_favorite = new QCheckBox(tr("Mark as favorite"), page);
     m_favorite->setObjectName(QStringLiteral("FavoriteCheck"));
-    m_favorite->setToolTip(tr("Los favoritos aparecen en un grupo propio en el panel lateral."));
+    m_favorite->setToolTip(tr("Favorites appear in their own group in the sidebar."));
     form->addRow(QString(), m_favorite);
 
     m_sshBox = new QWidget(page);
@@ -281,17 +282,17 @@ void SessionDialog::buildGeneralTab()
     sshForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     sshForm->setSpacing(9);
     m_host = new QLineEdit(m_sshBox);
-    m_host->setPlaceholderText(tr("servidor.ejemplo.com o 192.168.1.20"));
+    m_host->setPlaceholderText(tr("server.example.com or 192.168.1.20"));
     sshForm->addRow(tr("Host"), m_host);
 
     m_port = new QSpinBox(m_sshBox);
     m_port->setRange(1, 65535);
     m_port->setValue(22);
-    sshForm->addRow(tr("Puerto"), m_port);
+    sshForm->addRow(tr("Port"), m_port);
 
     m_user = new QLineEdit(m_sshBox);
-    m_user->setPlaceholderText(tr("usuario remoto"));
-    sshForm->addRow(tr("Usuario"), m_user);
+    m_user->setPlaceholderText(tr("remote user"));
+    sshForm->addRow(tr("User"), m_user);
     form->addRow(m_sshBox);
 
     m_localBox = new QWidget(page);
@@ -307,8 +308,8 @@ void SessionDialog::buildGeneralTab()
     form->addRow(m_localBox);
 
     m_startDir = new QLineEdit(page);
-    m_startDir->setPlaceholderText(tr("~ (por defecto)"));
-    form->addRow(tr("Directorio inicial"), m_startDir);
+    m_startDir->setPlaceholderText(tr("~ (default)"));
+    form->addRow(tr("Initial directory"), m_startDir);
 
     outer->addLayout(form);
 
@@ -335,20 +336,20 @@ void SessionDialog::buildAuthTab()
     form->setSpacing(9);
 
     m_auth = new QComboBox(page);
-    m_auth->addItem(tr("Llave pública (recomendado)"), QStringLiteral("publickey"));
-    m_auth->addItem(tr("Agente SSH (ssh-agent)"), QStringLiteral("agent"));
+    m_auth->addItem(tr("Public key (recommended)"), QStringLiteral("publickey"));
+    m_auth->addItem(tr("SSH Agent (ssh-agent)"), QStringLiteral("agent"));
     m_auth->addItem(tr("Password (prompt in terminal)"), QStringLiteral("password"));
-    form->addRow(tr("Método"), m_auth);
+    form->addRow(tr("Method"), m_auth);
 
     m_key = new QLineEdit(page);
     m_key->setPlaceholderText(tr("~/.ssh/id_ed25519"));
-    m_browseKey = new QPushButton(tr("Examinar…"), page);
-    m_generateKey = new QPushButton(tr("Generar…"), page);
+    m_browseKey = new QPushButton(tr("Browse…"), page);
+    m_generateKey = new QPushButton(tr("Generate…"), page);
     m_keyRow = rowWidget({ m_key, m_browseKey, m_generateKey }, page);
-    form->addRow(tr("Llave privada"), m_keyRow);
+    form->addRow(tr("Private key"), m_keyRow);
 
-    m_showKey = new QPushButton(tr("Ver llave pública"), page);
-    m_copyKey = new QPushButton(tr("Copiar llave pública"), page);
+    m_showKey = new QPushButton(tr("View public key"), page);
+    m_copyKey = new QPushButton(tr("Copy public key"), page);
     form->addRow(QString(), rowWidget({ m_showKey, m_copyKey }, page));
 
     m_keyStatus = new QLabel(page);
@@ -364,16 +365,16 @@ void SessionDialog::buildAuthTab()
     layout->addWidget(m_authHint);
 
     auto *installHint = new QLabel(tr(
-        "Para instalar la llave pública en un servidor ya guardado, haz clic "
-        "derecho sobre la sesión en el panel lateral y elige "
-        "«Instalar llave pública en el servidor…». Se abrirá una terminal "
+        "To install the public key on an already saved server, right-click "
+        "To install the public key on an already saved server, right-click "
+        "«Install public key on server…». Se abrirá una terminal "
         "donde ssh-copy-id pedirá la contraseña si hace falta."), page);
     installHint->setWordWrap(true);
     installHint->setObjectName(QStringLiteral("Hint"));
     layout->addWidget(installHint);
     layout->addStretch(1);
 
-    m_tabs->addTab(page, tr("Autenticación"));
+    m_tabs->addTab(page, tr("Authentication"));
 
     connect(m_auth, &QComboBox::currentIndexChanged, this, [this] { updateAuthUi(); });
     connect(m_key, &QLineEdit::textChanged, this, [this] { updateAuthUi(); });
@@ -406,7 +407,7 @@ void SessionDialog::buildAdvancedTab()
     m_initialCommand = new QLineEdit(page);
     m_initialCommand->setPlaceholderText(tr("tmux attach || tmux new (opcional)"));
     m_initialRow = m_initialCommand;
-    form->addRow(tr("Comando inicial"), m_initialCommand);
+    form->addRow(tr("Command inicial"), m_initialCommand);
 
     m_hostKeyPolicy = new QComboBox(page);
     m_hostKeyPolicy->setObjectName(QStringLiteral("HostKeyPolicyCombo"));
@@ -419,7 +420,7 @@ void SessionDialog::buildAdvancedTab()
     m_hostKeyPolicy->setToolTip(tr(
         "Preguntar: OpenSSH pide confirmación la primera vez.\n"
         "Estricta: rechaza hosts desconocidos o con clave cambiada.\n"
-        "Aceptar nuevas: confía en hosts nuevos, pero rechaza cambios de clave."));
+        "Accept news: confía en hosts nuevos, pero rechaza cambios de clave."));
     form->addRow(tr("Host key"), m_hostKeyPolicy);
 
     m_connectTimeout = new QSpinBox(page);
@@ -427,36 +428,36 @@ void SessionDialog::buildAdvancedTab()
     m_connectTimeout->setRange(1, 300);
     m_connectTimeout->setSuffix(tr(" s"));
     m_connectTimeout->setValue(10);
-    form->addRow(tr("Timeout de conexión"), m_connectTimeout);
+    form->addRow(tr("Connection timeout"), m_connectTimeout);
 
     layout->addLayout(form);
 
-    auto *options = new QGroupBox(tr("Opciones de conexión"), page);
+    auto *options = new QGroupBox(tr("Connection options"), page);
     auto *optionsLayout = new QVBoxLayout(options);
-    m_x11 = new QCheckBox(tr("Reenviar X11 (-X)"), options);
-    m_agentForward = new QCheckBox(tr("Reenviar agente SSH (-A)"), options);
-    m_keepAlive = new QCheckBox(tr("Mantener viva la conexión (keepalive cada 30 s)"), options);
+    m_x11 = new QCheckBox(tr("Forward X11 (-X)"), options);
+    m_agentForward = new QCheckBox(tr("Forward SSH agent (-A)"), options);
+    m_keepAlive = new QCheckBox(tr("Keep connection alive (keepalive every 30s)"), options);
     m_keepAlive->setChecked(true);
-    m_autoReconnect = new QCheckBox(tr("Reconectar automáticamente si la conexión se cae"), options);
+    m_autoReconnect = new QCheckBox(tr("Reconnect automatically if the connection drops"), options);
     m_autoReconnect->setObjectName(QStringLiteral("AutoReconnectCheck"));
     m_autoReconnect->setToolTip(tr(
-        "Reintenta la conexión hasta 5 veces con espera creciente (1, 2, 4, 8 y "
-        "16 segundos). No se aplica a terminales locales."));
+        "Retries the connection up to 5 times with increasing delays (1, 2, 4, 8, and "
+        "16 seconds). Not applied to local terminals."));
     optionsLayout->addWidget(m_x11);
     optionsLayout->addWidget(m_agentForward);
     optionsLayout->addWidget(m_keepAlive);
     optionsLayout->addWidget(m_autoReconnect);
     layout->addWidget(options);
 
-    auto *notesLabel = new QLabel(tr("Notas"), page);
+    auto *notesLabel = new QLabel(tr("Notes"), page);
     layout->addWidget(notesLabel);
     m_notes = new QPlainTextEdit(page);
-    m_notes->setPlaceholderText(tr("Recordatorios, propósito del servidor, etc."));
+    m_notes->setPlaceholderText(tr("Reminders, server purpose, etc."));
     m_notes->setMaximumHeight(110);
     layout->addWidget(m_notes);
     layout->addStretch(1);
 
-    m_tabs->addTab(page, tr("Avanzado"));
+    m_tabs->addTab(page, tr("Advanced"));
 }
 
 void SessionDialog::buildForwardsTab()
@@ -470,16 +471,16 @@ void SessionDialog::buildForwardsTab()
         "Los port forwards se aplican al abrir la sesión. «Local (-L)» abre un "
         "puerto en este equipo y lo conecta a un destino a través del servidor; "
         "«Remoto (-R)» abre un puerto en el servidor y lo conecta hacia este "
-        "equipo; «SOCKS5 (-D)» crea un proxy dinámico."), m_forwardsPage);
+        "equipo; «SOCKS5 (-D)» crea un proxy dynamic."), m_forwardsPage);
     hint->setWordWrap(true);
     hint->setObjectName(QStringLiteral("Hint"));
     layout->addWidget(hint);
 
     m_forwards = new QTableWidget(0, 6, m_forwardsPage);
     m_forwards->setObjectName(QStringLiteral("ForwardsTable"));
-    m_forwards->setHorizontalHeaderLabels({ tr("Tipo"), tr("Host escucha"),
-                                            tr("Puerto"), tr("Destino"),
-                                            tr("Puerto destino"), tr("Activo") });
+    m_forwards->setHorizontalHeaderLabels({ tr("Type"), tr("Host escucha"),
+                                            tr("Port"), tr("Destination"),
+                                            tr("Port destino"), tr("Activo") });
     m_forwards->verticalHeader()->setVisible(false);
     m_forwards->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_forwards->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -493,9 +494,9 @@ void SessionDialog::buildForwardsTab()
     layout->addWidget(m_forwards, 1);
 
     auto *buttons = new QHBoxLayout;
-    m_addForward = new QPushButton(tr("Añadir forward"), m_forwardsPage);
+    m_addForward = new QPushButton(tr("Add forward"), m_forwardsPage);
     m_addForward->setObjectName(QStringLiteral("AddForwardButton"));
-    m_removeForward = new QPushButton(tr("Quitar seleccionado"), m_forwardsPage);
+    m_removeForward = new QPushButton(tr("Remove selected"), m_forwardsPage);
     m_removeForward->setObjectName(QStringLiteral("RemoveForwardButton"));
     buttons->addWidget(m_addForward);
     buttons->addWidget(m_removeForward);
@@ -509,14 +510,14 @@ void SessionDialog::buildForwardsTab()
     connect(m_removeForward, &QPushButton::clicked, this, [this] {
         const int row = m_forwards->currentRow();
         if (row < 0) {
-            QMessageBox::information(this, tr("Sin selección"),
-                                     tr("Selecciona un forward para quitarlo."));
+            QMessageBox::information(this, tr("No selection"),
+                                     tr("Select a forward to remove."));
             return;
         }
         m_forwards->removeRow(row);
     });
 
-    m_tabs->addTab(m_forwardsPage, tr("Túneles"));
+    m_tabs->addTab(m_forwardsPage, tr("Tunnels"));
 }
 
 void SessionDialog::buildTerminalTab()
@@ -532,7 +533,7 @@ void SessionDialog::buildTerminalTab()
     hint->setWordWrap(true);
     layout->addWidget(hint);
 
-    m_profileEnabled = new QCheckBox(tr("Usar un perfil propio para esta sesión"), page);
+    m_profileEnabled = new QCheckBox(tr("Use a custom profile for this session"), page);
     m_profileEnabled->setObjectName(QStringLiteral("TerminalProfileCheck"));
     layout->addWidget(m_profileEnabled);
 
@@ -542,27 +543,27 @@ void SessionDialog::buildTerminalTab()
     m_profileFont = new QFontComboBox(box);
     m_profileFont->setObjectName(QStringLiteral("ProfileFontCombo"));
     m_profileFont->setFontFilters(QFontComboBox::MonospacedFonts);
-    form->addRow(tr("Fuente"), m_profileFont);
+    form->addRow(tr("Font"), m_profileFont);
 
     m_profileFontSize = new QSpinBox(box);
     m_profileFontSize->setObjectName(QStringLiteral("ProfileFontSizeSpin"));
     m_profileFontSize->setRange(6, 48);
     m_profileFontSize->setValue(11);
     m_profileFontSize->setSuffix(tr(" pt"));
-    form->addRow(tr("Tamaño"), m_profileFontSize);
+    form->addRow(tr("Size"), m_profileFontSize);
 
     m_profileScrollback = new QSpinBox(box);
     m_profileScrollback->setObjectName(QStringLiteral("ProfileScrollbackSpin"));
     m_profileScrollback->setRange(1000, 200000);
     m_profileScrollback->setSingleStep(1000);
     m_profileScrollback->setValue(10000);
-    m_profileScrollback->setSuffix(tr(" líneas"));
+    m_profileScrollback->setSuffix(tr(" lines"));
     form->addRow(tr("Historial"), m_profileScrollback);
 
     m_profileCursor = new QComboBox(box);
     m_profileCursor->setObjectName(QStringLiteral("ProfileCursorCombo"));
-    m_profileCursor->addItem(tr("Bloque"), QStringLiteral("block"));
-    m_profileCursor->addItem(tr("Barra (I-Beam)"), QStringLiteral("ibeam"));
+    m_profileCursor->addItem(tr("Block"), QStringLiteral("block"));
+    m_profileCursor->addItem(tr("Bar (I-Beam)"), QStringLiteral("ibeam"));
     m_profileCursor->addItem(tr("Guion bajo"), QStringLiteral("underscore"));
     form->addRow(tr("Cursor"), m_profileCursor);
 
@@ -716,9 +717,9 @@ bool SessionDialog::readPortForwards(QVector<PortForward> &forwards)
         } else if (forward.enabled
                    && (forward.targetHost.isEmpty() || forward.targetPort <= 0)) {
             QMessageBox::warning(
-                this, tr("Forward incompleto"),
-                tr("La fila %1 necesita un host y un puerto de destino, o "
-                   "desmárcala para guardarla desactivada.").arg(row + 1));
+                this, tr("Incomplete forward"),
+                tr("Row %1 needs a destination host and port, or "
+                   "uncheck it to save it disabled.").arg(row + 1));
             m_tabs->setCurrentWidget(m_forwardsPage);
             m_forwards->selectRow(row);
             return false;
@@ -740,13 +741,20 @@ void SessionDialog::load(const Session &session)
 
     m_name->setText(session.name);
     m_group->setCurrentText(session.group.isEmpty() ? QStringLiteral("Servers") : session.group);
-    m_type->setCurrentIndex(session.isLocal() ? 1 : 0);
+    // Restore the saved type (defaults to SSH for new remote sessions).
+    const QString typeValue = session.type == Session::Type::Telnet ? QStringLiteral("telnet")
+                              : session.isLocal()                     ? QStringLiteral("local")
+                                                                       : QStringLiteral("ssh");
+    const int typeIndex = m_type->findData(typeValue);
+    m_type->setCurrentIndex(typeIndex >= 0 ? typeIndex : 0);
 
     const int colorIndex = m_color->findData(session.colorTag);
     m_color->setCurrentIndex(colorIndex >= 0 ? colorIndex : 0);
 
     m_host->setText(session.host);
-    m_port->setValue(session.port > 0 ? session.port : 22);
+    // Keep the port consistent with the session type when creating a new session.
+    const int defaultPort = (session.type == Session::Type::Telnet) ? 23 : 22;
+    m_port->setValue(session.port > 0 ? session.port : defaultPort);
     m_user->setText(session.user);
     m_shell->setCurrentText(session.shell.isEmpty() ? defaultShellPath() : session.shell);
     m_startDir->setText(session.startDir);
@@ -795,11 +803,11 @@ void SessionDialog::load(const Session &session)
         addPortForwardRow(forward);
 
     if (session.id.isEmpty()) {
-        setWindowTitle(tr("Nueva conexión"));
+        setWindowTitle(tr("New connection"));
         if (session.name.isEmpty())
             m_name->setFocus();
     } else {
-        setWindowTitle(tr("Editar sesión — %1").arg(session.name));
+        setWindowTitle(tr("Edit session — %1").arg(session.name));
     }
 }
 
@@ -810,10 +818,18 @@ void SessionDialog::updateVisibility()
     const bool telnet = typeStr == QStringLiteral("telnet");
     const bool remote = ssh || telnet;
 
+    // Show SSH/Telnet fields for remote sessions, shell field for local sessions.
     if (m_sshBox)
         m_sshBox->setVisible(remote);
     if (m_localBox)
         m_localBox->setVisible(!remote);
+
+    // Adjust default port only when it still matches the other protocol's default.
+    // This avoids clobbering a custom port chosen by the user.
+    if (telnet && m_port && m_port->value() == 22)
+        m_port->setValue(23);
+    else if (ssh && m_port && m_port->value() == 23)
+        m_port->setValue(22);
     if (m_tabs->count() > 1)
         m_tabs->setTabVisible(1, ssh);
     if (m_tabs->count() > 2)
@@ -864,28 +880,27 @@ void SessionDialog::updateAuthUi()
 
     if (publicKey) {
         m_authHint->setText(tr(
-            "QTerm2 invoca a OpenSSH con «-i» y «IdentitiesOnly=yes». Si la llave "
-            "tiene passphrase, ssh la pedirá en la terminal."));
+            "QTerm2 invokes OpenSSH with \"-i\" and \"IdentitiesOnly=yes\". If the key "
+            "has a passphrase, ssh will ask for it in the terminal."));
     } else if (agent) {
         m_authHint->setText(tr(
-            "Se usará el agente SSH (SSH_AUTH_SOCK). Asegúrate de haber añadido "
-            "la llave con «ssh-add»."));
+            "The SSH agent (SSH_AUTH_SOCK) will be used. Make sure the key has been added "
+            "with \"ssh-add\"."));
     } else {
         m_authHint->setText(tr(
-            "La contraseña se escribe directamente en la terminal y no se "
-            "almacena en disco. OpenSSH la solicitará al conectar."));
+            "The password is typed directly into the terminal and is not stored on disk. OpenSSH will prompt for it when connecting."));
     }
 
     if (publicKey || agent) {
         const QString path = expandedKeyPath();
         if (path.isEmpty()) {
-            m_keyStatus->setText(tr("Sin llave seleccionada."));
+            m_keyStatus->setText(tr("No key selected."));
         } else if (!QFileInfo::exists(path)) {
-            m_keyStatus->setText(tr("⚠ No existe la llave privada: %1").arg(path));
+            m_keyStatus->setText(tr("Private key does not exist: %1").arg(path));
         } else if (!QFileInfo::exists(path + QStringLiteral(".pub"))) {
-            m_keyStatus->setText(tr("⚠ La llave existe, pero no se encontró su archivo .pub."));
+            m_keyStatus->setText(tr("The key exists, but its .pub file was not found."));
         } else {
-            m_keyStatus->setText(tr("✓ Llave encontrada: %1").arg(path));
+            m_keyStatus->setText(tr("Key found: %1").arg(path));
         }
     } else {
         m_keyStatus->clear();
@@ -900,8 +915,8 @@ QString SessionDialog::expandedKeyPath() const
 void SessionDialog::browseKey()
 {
     const QString file = QFileDialog::getOpenFileName(
-        this, tr("Seleccionar llave privada"), qterm2::ssh::KeyManager::sshDirectory(),
-        tr("Llaves SSH (*)"));
+        this, tr("Select private key"), qterm2::ssh::KeyManager::sshDirectory(),
+        tr("SSH keys (*)"));
     if (file.isEmpty())
         return;
     m_key->setText(file);
@@ -928,9 +943,8 @@ void SessionDialog::generateKey()
     updateAuthUi();
 
     QMessageBox::information(
-        this, tr("Llave generada"),
-        tr("Se creó la llave:\n%1\n\nGuarda la sesión y usa «Instalar llave "
-           "pública en el servidor…» desde el menú lateral para autorizarla.")
+        this, tr("Key generated"),
+        tr("Key created:\n%1\n\nSave the session and use \"Install public key on server…\" when you want to authorize it.")
             .arg(dialog.keyPath()));
 }
 
@@ -939,8 +953,8 @@ void SessionDialog::showPublicKey()
     const QString path = expandedKeyPath();
     const QString pub = qterm2::ssh::KeyManager::publicKeyFor(path);
     if (pub.isEmpty()) {
-        QMessageBox::warning(this, tr("Sin llave pública"),
-                             tr("No se encontró el archivo .pub de la llave seleccionada."));
+        QMessageBox::warning(this, tr("No public key"),
+                             tr("The .pub file for the selected key was not found."));
         return;
     }
 
@@ -952,7 +966,7 @@ void SessionDialog::showPublicKey()
         fingerprint = QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
 
     QDialog dialog(this);
-    dialog.setWindowTitle(tr("Llave pública"));
+    dialog.setWindowTitle(tr("Public key"));
     dialog.resize(680, 300);
     auto *layout = new QVBoxLayout(&dialog);
     if (!fingerprint.isEmpty()) {
@@ -967,7 +981,7 @@ void SessionDialog::showPublicKey()
     layout->addWidget(text, 1);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
-    auto *copy = buttons->addButton(tr("Copiar"), QDialogButtonBox::ActionRole);
+    auto *copy = buttons->addButton(tr("Copy"), QDialogButtonBox::ActionRole);
     connect(copy, &QPushButton::clicked, this, [pub] {
         QApplication::clipboard()->setText(pub);
     });
@@ -981,8 +995,8 @@ void SessionDialog::copyPublicKey()
 {
     const QString pub = qterm2::ssh::KeyManager::publicKeyFor(expandedKeyPath());
     if (pub.isEmpty()) {
-        QMessageBox::warning(this, tr("Sin llave pública"),
-                             tr("No se encontró el archivo .pub de la llave seleccionada."));
+        QMessageBox::warning(this, tr("No public key"),
+                             tr("The .pub file for the selected key was not found."));
         return;
     }
     QApplication::clipboard()->setText(pub);
@@ -998,16 +1012,16 @@ bool SessionDialog::validate()
     QString name = m_name->text().trimmed();
     const QString host = m_host->text().trimmed();
     if (name.isEmpty())
-        name = remote ? host : tr("Terminal local");
+        name = remote ? host : tr("Local terminal");
     if (name.isEmpty()) {
-        QMessageBox::warning(this, tr("Falta el nombre"),
-                             tr("Escribe un nombre o al menos el servidor."));
+        QMessageBox::warning(this, tr("Missing name"),
+                             tr("Enter a name or at least a host."));
         return false;
     }
 
     if (remote && host.isEmpty()) {
-        QMessageBox::warning(this, tr("Falta el servidor"),
-                             tr("El nombre o la IP del servidor es obligatorio."));
+        QMessageBox::warning(this, tr("Missing host"),
+                             tr("The server host name or IP is required."));
         m_tabs->setCurrentIndex(0);
         m_host->setFocus();
         return false;
@@ -1017,9 +1031,9 @@ bool SessionDialog::validate()
     // a destination (e.g. -oProxyCommand=... leads to code execution for ssh).
     const QString user = m_user->text().trimmed();
     if (remote && (!Session::isSafeArgument(host) || !Session::isSafeArgument(user))) {
-        QMessageBox::warning(this, tr("Host no seguro"),
-                             tr("El host y el usuario no pueden empezar por '-' "
-                                "ni contener caracteres de control."));
+        QMessageBox::warning(this, tr("Unsafe host"),
+                             tr("Host and user cannot start with '-' "
+                                "or contain control characters."));
         m_tabs->setCurrentIndex(0);
         m_host->setFocus();
         return false;
@@ -1027,9 +1041,9 @@ bool SessionDialog::validate()
 
     const QString proxyJump = m_proxyJump->text().trimmed();
     if (ssh && !Session::isSafeArgument(proxyJump)) {
-        QMessageBox::warning(this, tr("Host no seguro"),
-                             tr("El ProxyJump no puede empezar por '-' "
-                                "ni contener caracteres de control."));
+        QMessageBox::warning(this, tr("Unsafe host"),
+                             tr("ProxyJump cannot start with '-' "
+                                "or contain control characters."));
         m_tabs->setCurrentIndex(0);
         m_proxyJump->setFocus();
         return false;
@@ -1038,15 +1052,15 @@ bool SessionDialog::validate()
     if (ssh && m_auth->currentData().toString() == QStringLiteral("publickey")) {
         const QString path = expandedKeyPath();
         if (path.isEmpty()) {
-            QMessageBox::warning(this, tr("Falta la llave"),
-                                 tr("Selecciona una llave privada o genera una nueva."));
+            QMessageBox::warning(this, tr("Missing key"),
+                                 tr("Select a private key or generate a new one."));
             m_tabs->setCurrentIndex(1);
             m_key->setFocus();
             return false;
         }
         if (!QFileInfo::exists(path)) {
-            QMessageBox::warning(this, tr("Llave no encontrada"),
-                                 tr("No existe la llave privada:\n%1").arg(path));
+            QMessageBox::warning(this, tr("Key not found"),
+                                 tr("The private key does not exist:\n%1").arg(path));
             m_tabs->setCurrentIndex(1);
             m_key->setFocus();
             return false;
@@ -1054,8 +1068,8 @@ bool SessionDialog::validate()
     }
 
     if (!remote && m_shell->currentText().trimmed().isEmpty()) {
-        QMessageBox::warning(this, tr("Falta la shell"),
-                             tr("Indica la shell que se debe ejecutar."));
+        QMessageBox::warning(this, tr("Missing shell"),
+                             tr("Specify the shell to run."));
         return false;
     }
 

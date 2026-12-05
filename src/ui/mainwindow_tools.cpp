@@ -65,7 +65,7 @@ void MainWindow::showCommandPalette()
             commands.append(command);
     }
     if (commands.isEmpty()) {
-        statusBar()->showMessage(tr("No hay comandos disponibles"), 2500);
+        statusBar()->showMessage(tr("No commands available"), 2500);
         return;
     }
 
@@ -107,7 +107,7 @@ void MainWindow::showGlobalSearch()
     }
 
     if (snapshots.isEmpty()) {
-        statusBar()->showMessage(tr("No hay terminales abiertas"), 2500);
+        statusBar()->showMessage(tr("No terminals open"), 2500);
         return;
     }
 
@@ -142,21 +142,21 @@ void MainWindow::registerCommands()
     m_registeredCommandIds.clear();
 
     const QHash<QString, QString> categories = {
-        { QStringLiteral("newLocal"), tr("Archivo") },
-        { QStringLiteral("newSsh"), tr("Archivo") },
-        { QStringLiteral("closeTab"), tr("Archivo") },
-        { QStringLiteral("closePane"), tr("Archivo") },
-        { QStringLiteral("quit"), tr("Archivo") },
-        { QStringLiteral("importSshConfig"), tr("Sesiones") },
-        { QStringLiteral("exportSshConfig"), tr("Sesiones") },
-        { QStringLiteral("knownHosts"), tr("Sesiones") },
-        { QStringLiteral("sshAgent"), tr("Sesiones") },
-        { QStringLiteral("snippets"), tr("Sesiones") },
-        { QStringLiteral("copy"), tr("Editar") },
-        { QStringLiteral("paste"), tr("Editar") },
-        { QStringLiteral("selectAll"), tr("Editar") },
-        { QStringLiteral("search"), tr("Editar") },
-        { QStringLiteral("globalSearch"), tr("Editar") },
+        { QStringLiteral("newLocal"), tr("File") },
+        { QStringLiteral("newSsh"), tr("File") },
+        { QStringLiteral("closeTab"), tr("File") },
+        { QStringLiteral("closePane"), tr("File") },
+        { QStringLiteral("quit"), tr("File") },
+        { QStringLiteral("importSshConfig"), tr("Sessions") },
+        { QStringLiteral("exportSshConfig"), tr("Sessions") },
+        { QStringLiteral("knownHosts"), tr("Sessions") },
+        { QStringLiteral("sshAgent"), tr("Sessions") },
+        { QStringLiteral("snippets"), tr("Sessions") },
+        { QStringLiteral("copy"), tr("Edit") },
+        { QStringLiteral("paste"), tr("Edit") },
+        { QStringLiteral("selectAll"), tr("Edit") },
+        { QStringLiteral("search"), tr("Edit") },
+        { QStringLiteral("globalSearch"), tr("Edit") },
         { QStringLiteral("clear"), tr("Terminal") },
         { QStringLiteral("reset"), tr("Terminal") },
         { QStringLiteral("splitRight"), tr("Terminal") },
@@ -164,13 +164,13 @@ void MainWindow::registerCommands()
         { QStringLiteral("zoomIn"), tr("Terminal") },
         { QStringLiteral("zoomOut"), tr("Terminal") },
         { QStringLiteral("zoomReset"), tr("Terminal") },
-        { QStringLiteral("toggleSidebar"), tr("Ver") },
-        { QStringLiteral("darkTheme"), tr("Ver") },
-        { QStringLiteral("fullscreen"), tr("Ver") },
+        { QStringLiteral("toggleSidebar"), tr("View") },
+        { QStringLiteral("darkTheme"), tr("View") },
+        { QStringLiteral("fullscreen"), tr("View") },
         { QStringLiteral("nextTab"), tr("Ventana") },
         { QStringLiteral("prevTab"), tr("Ventana") },
-        { QStringLiteral("commandPalette"), tr("Aplicación") },
-        { QStringLiteral("prefs"), tr("Aplicación") },
+        { QStringLiteral("commandPalette"), tr("Application") },
+        { QStringLiteral("prefs"), tr("Application") },
         { QStringLiteral("about"), tr("Ayuda") },
         { QStringLiteral("shortcuts"), tr("Ayuda") },
     };
@@ -228,7 +228,7 @@ bool MainWindow::findInTerminal(bool forward)
         return false;
     term->setSearchText(m_searchEdit->text());
     const bool found = term->findNext(forward);
-    m_searchStatus->setText(found ? tr("Coincidencia encontrada") : tr("Sin coincidencias"));
+    m_searchStatus->setText(found ? tr("Match found") : tr("No matches"));
     m_searchStatus->setStyleSheet(found ? QString()
                                         : QStringLiteral("color: #f87171;"));
     return found;
@@ -239,12 +239,10 @@ bool MainWindow::findInTerminal(bool forward)
 void MainWindow::showAbout()
 {
     QMessageBox::about(
-        this, tr("Acerca de QTerm2"),
-        tr("<h3>QTerm2 v1.1</h3>"
-           "<p>Un terminal para Linux inspirado en iTerm2, con gestor de "
-           "sesiones SSH integrado.</p>"
-           "<p>Emulador xterm-256color con color de 24 bits, pestañas, paneles "
-           "divididos, historial desplazable, búsqueda y llaves OpenSSH.</p>"
+        this, tr("About QTerm2"),
+        tr("<h3>QTerm2 v1.1.3</h3>"
+           "<p>A Linux terminal inspired by iTerm2, with an integrated SSH session manager.</p>"
+           "<p>xterm-256color emulator with 24-bit color, tabs, split panes, scrollback, search, and OpenSSH keys.</p>"
            "<p>Qt %1 · C++17 · OpenSSH</p>")
             .arg(QString::fromLatin1(qVersion())));
 }
@@ -252,18 +250,18 @@ void MainWindow::showAbout()
 void MainWindow::showShortcuts()
 {
     QMessageBox::information(
-        this, tr("Atajos de teclado"),
-        tr("<b>Pestañas y paneles</b><br>"
+        this, tr("Keyboard shortcuts"),
+        tr("<b>Tabs y paneles</b><br>"
            "Ctrl+T · nueva terminal local<br>"
-           "Ctrl+Shift+N · nueva conexión SSH<br>"
+           "Ctrl+Shift+N · nueva connection SSH<br>"
            "Ctrl+W · cerrar pestaña<br>"
-           "Ctrl+Shift+W · cerrar panel dividido<br>"
+           "Ctrl+Shift+W — close split panel<br>"
            "Ctrl+Shift+D · dividir a la derecha<br>"
            "Ctrl+Shift+E · dividir abajo<br>"
            "Ctrl+Tab / Ctrl+Shift+Tab · cambiar pestaña<br>"
            "Ctrl+1…9 · ir a la pestaña<br><br>"
            "<b>Panel y terminal</b><br>"
-           "Ctrl+B · mostrar/ocultar panel lateral<br>"
+           "Ctrl+B — show/hide sidebar<br>"
            "Ctrl+Shift+F · buscar<br>"
            "F3 / Shift+F3 · siguiente/anterior coincidencia<br>"
            "Ctrl+Shift+C / Ctrl+Shift+V · copiar/pegar<br>"

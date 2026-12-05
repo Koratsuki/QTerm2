@@ -49,7 +49,7 @@ bool Database::open(QString *errorMessage)
     db.setDatabaseName(m_path);
     if (!db.open()) {
         if (errorMessage) {
-            *errorMessage = QStringLiteral("No se pudo abrir la base de datos %1: %2")
+            *errorMessage = QStringLiteral("Could not open database %1: %2")
                                 .arg(m_path, db.lastError().text());
         }
         QSqlDatabase::removeDatabase(m_connectionName);
@@ -141,8 +141,8 @@ bool Database::migrate(QString *errorMessage)
     if (version > kSchemaVersion) {
         if (errorMessage) {
             *errorMessage =
-                QStringLiteral("La base de datos usa el esquema %1, más reciente que "
-                               "el soportado por esta versión de QTerm2 (%2).")
+                QStringLiteral("The database uses schema %1, which is newer than "
+                               "the one supported by this version of QTerm2 (%2).")
                     .arg(version)
                     .arg(kSchemaVersion);
         }
@@ -256,7 +256,7 @@ bool Database::migrate(QString *errorMessage)
 
     if (version != kSchemaVersion) {
         if (errorMessage) {
-            *errorMessage = QStringLiteral("No se pudo migrar el esquema de la base de "
+            *errorMessage = QStringLiteral("Could not migrate database schema for "
                                            "datos: versión %1, esperada %2.")
                                 .arg(version)
                                 .arg(kSchemaVersion);

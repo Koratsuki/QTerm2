@@ -43,7 +43,7 @@ bool SqliteSnippetRepository::loadAll(QVector<Snippet> &snippets,
     snippets.clear();
     if (!m_database || !m_database->isOpen()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("La base de datos no está abierta.");
+            *errorMessage = QStringLiteral("The database is not open.");
         return false;
     }
 
@@ -73,7 +73,7 @@ bool SqliteSnippetRepository::upsert(Snippet &snippet, QString *errorMessage)
 {
     if (!m_database || !m_database->isOpen()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("La base de datos no está abierta.");
+            *errorMessage = QStringLiteral("The database is not open.");
         return false;
     }
 
@@ -110,7 +110,7 @@ bool SqliteSnippetRepository::remove(const QString &id, QString *errorMessage)
 {
     if (!m_database || !m_database->isOpen()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("La base de datos no está abierta.");
+            *errorMessage = QStringLiteral("The database is not open.");
         return false;
     }
 

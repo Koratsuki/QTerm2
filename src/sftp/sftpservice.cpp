@@ -39,7 +39,7 @@ bool SftpService::runSsh(const QStringList &remoteCmd, QString *stdOut) const
     args << QStringLiteral("--") << dest << remoteCmd;
     proc.start(QStringLiteral("ssh"), args);
     if (!proc.waitForFinished(30000)) {
-        m_lastError = tr("Timeout ejecutando comando remoto.");
+        m_lastError = tr("Timeout running remote command.");
         return false;
     }
     if (stdOut)
@@ -47,7 +47,7 @@ bool SftpService::runSsh(const QStringList &remoteCmd, QString *stdOut) const
     if (proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) {
         m_lastError = QString::fromUtf8(proc.readAllStandardError()).trimmed();
         if (m_lastError.isEmpty())
-            m_lastError = tr("El comando remoto falló (%1).").arg(proc.exitCode());
+            m_lastError = tr("Remote command failed (%1).").arg(proc.exitCode());
         return false;
     }
     m_lastError.clear();
@@ -67,7 +67,7 @@ bool SftpService::connect(const QString &host, int port, const QString &user,
     if (!runSsh({QStringLiteral("echo"), QStringLiteral("ok")}, &out) || !out.contains(QLatin1String("ok"))) {
         m_connected = false;
         if (m_lastError.isEmpty())
-            m_lastError = tr("No se pudo conectar por SSH/SFTP.");
+            m_lastError = tr("Could not connect via SSH/SFTP.");
         emit error(m_lastError);
         return false;
     }
@@ -140,7 +140,7 @@ bool SftpService::downloadFile(const QString &remotePath, const QString &localPa
     args << QStringLiteral("-q") << remoteSpec(remotePath) << localPath;
     proc.start(QStringLiteral("scp"), args);
     if (!proc.waitForFinished(300000)) {
-        m_lastError = tr("Timeout descargando archivo.");
+        m_lastError = tr("Timeout downloading file.");
         emit error(m_lastError);
         return false;
     }
@@ -161,7 +161,7 @@ bool SftpService::uploadFile(const QString &localPath, const QString &remotePath
     args << QStringLiteral("-q") << localPath << remoteSpec(remotePath);
     proc.start(QStringLiteral("scp"), args);
     if (!proc.waitForFinished(300000)) {
-        m_lastError = tr("Timeout subiendo archivo.");
+        m_lastError = tr("Timeout uploading file.");
         emit error(m_lastError);
         return false;
     }

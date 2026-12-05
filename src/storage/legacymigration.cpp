@@ -61,7 +61,7 @@ Status importLegacyData(const AppPaths &paths, SessionRepository &sessions,
         } else {
             QFile file(jsonPath);
             if (!file.open(QIODevice::ReadOnly))
-                return Status::failure(QStringLiteral("No se pudo leer %1").arg(jsonPath));
+                return Status::failure(QStringLiteral("Could not read %1").arg(jsonPath));
             QJsonParseError parseError;
             const QJsonDocument document =
                 QJsonDocument::fromJson(file.readAll(), &parseError);
@@ -69,7 +69,7 @@ Status importLegacyData(const AppPaths &paths, SessionRepository &sessions,
             if (parseError.error != QJsonParseError::NoError
                 || !document.isObject()) {
                 return Status::failure(
-                    QStringLiteral("El archivo heredado %1 no es JSON válido: %2")
+                    QStringLiteral("Legacy file %1 is not valid JSON: %2")
                         .arg(jsonPath, parseError.errorString()));
             }
             for (const QJsonValue &value :
@@ -82,7 +82,7 @@ Status importLegacyData(const AppPaths &paths, SessionRepository &sessions,
                 QString error;
                 if (!sessions.upsert(session, &error)) {
                     return Status::failure(
-                        QStringLiteral("No se pudo importar una sesión: %1").arg(error));
+                        QStringLiteral("Could not import a session: %1").arg(error));
                 }
             }
             backup(jsonPath);

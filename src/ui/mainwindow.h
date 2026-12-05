@@ -52,7 +52,10 @@ private:
 
     // ---- sessions --------------------------------------------------------
     void newLocalTab();
+    // Opens the session dialog pre-filled for SSH (port 22).
     void promptNewSession();
+    // Opens the session dialog pre-filled for Telnet (port 23, Type=Telnet).
+    void promptNewTelnetSession();
     void promptEditSession(const QString &id);
     void connectSession(const QString &id);
     void duplicateSession(const QString &id);

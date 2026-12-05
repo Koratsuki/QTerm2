@@ -27,13 +27,13 @@ public:
                                 const qterm2::TunnelConfig *existing = nullptr)
         : QDialog(parent), m_sessions(sessions), m_existing(existing ? *existing : qterm2::TunnelConfig{})
     {
-        setWindowTitle(m_existing.id.isEmpty() ? tr("Nuevo túnel SSH") : tr("Editar túnel SSH"));
+        setWindowTitle(m_existing.id.isEmpty() ? tr("New SSH tunnel") : tr("Edit SSH tunnel"));
         auto *layout = new QVBoxLayout(this);
         auto *form = new QFormLayout;
 
         m_name = new QLineEdit(this);
         m_session = new QComboBox(this);
-        m_session->addItem(tr("(Conexión manual)"), QString());
+        m_session->addItem(tr("(Manual connection)"), QString());
         if (m_sessions) {
             for (const Session &s : m_sessions->sessions()) {
                 if (!s.isLocal())
@@ -46,23 +46,23 @@ public:
         m_type = new QComboBox(this);
         m_type->addItem(tr("Local (-L)"), static_cast<int>(PortForward::Type::Local));
         m_type->addItem(tr("Remoto (-R)"), static_cast<int>(PortForward::Type::Remote));
-        m_type->addItem(tr("Dinámico (-D)"), static_cast<int>(PortForward::Type::Dynamic));
+        m_type->addItem(tr("Dynamic (-D)"), static_cast<int>(PortForward::Type::Dynamic));
         m_listenHost = new QLineEdit(QStringLiteral("127.0.0.1"), this);
         m_listenPort = new QSpinBox(this); m_listenPort->setRange(1, 65535); m_listenPort->setValue(8080);
         m_targetHost = new QLineEdit(QStringLiteral("127.0.0.1"), this);
         m_targetPort = new QSpinBox(this); m_targetPort->setRange(1, 65535); m_targetPort->setValue(80);
-        m_autoReconnect = new QCheckBox(tr("Reconectar automáticamente"), this);
+        m_autoReconnect = new QCheckBox(tr("Reconnect automatically"), this);
 
-        form->addRow(tr("Nombre"), m_name);
-        form->addRow(tr("Sesión base"), m_session);
+        form->addRow(tr("Name"), m_name);
+        form->addRow(tr("Base session"), m_session);
         form->addRow(tr("Host SSH"), m_host);
-        form->addRow(tr("Puerto SSH"), m_port);
-        form->addRow(tr("Usuario"), m_user);
-        form->addRow(tr("Tipo"), m_type);
+        form->addRow(tr("Port SSH"), m_port);
+        form->addRow(tr("User"), m_user);
+        form->addRow(tr("Type"), m_type);
         form->addRow(tr("Host escucha"), m_listenHost);
-        form->addRow(tr("Puerto escucha"), m_listenPort);
+        form->addRow(tr("Port escucha"), m_listenPort);
         form->addRow(tr("Host destino"), m_targetHost);
-        form->addRow(tr("Puerto destino"), m_targetPort);
+        form->addRow(tr("Port destino"), m_targetPort);
         form->addRow(QString(), m_autoReconnect);
         layout->addLayout(form);
 
@@ -168,16 +168,16 @@ TunnelDialog::TunnelDialog(qterm2::TunnelManager *manager,
                            QWidget *parent)
     : QDialog(parent), m_manager(manager), m_sessions(sessions)
 {
-    setWindowTitle(tr("Túneles SSH"));
+    setWindowTitle(tr("SSH Tunnels"));
     resize(880, 400);
 
     auto *layout = new QVBoxLayout(this);
-    layout->addWidget(new QLabel(tr("Gestiona reenvíos de puertos SSH (-L/-R/-D) como procesos independientes."), this));
+    layout->addWidget(new QLabel(tr("Manage SSH port forwards (-L/-R/-D) as independent processes."), this));
 
     m_table = new QTableWidget(this);
     m_table->setColumnCount(7);
-    m_table->setHorizontalHeaderLabels({tr("Nombre"), tr("Tipo"), tr("Escucha"),
-                                        tr("Destino"), tr("Host"), tr("Auto"), tr("Estado")});
+    m_table->setHorizontalHeaderLabels({tr("Name"), tr("Type"), tr("Listen"),
+                                        tr("Destination"), tr("Host"), tr("Auto"), tr("Status")});
     m_table->horizontalHeader()->setStretchLastSection(true);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -185,14 +185,14 @@ TunnelDialog::TunnelDialog(qterm2::TunnelManager *manager,
     layout->addWidget(m_table, 1);
 
     auto *buttons = new QHBoxLayout;
-    auto *addSessionBtn = new QPushButton(tr("Desde sesión…"), this);
+    auto *addSessionBtn = new QPushButton(tr("From session…"), this);
     auto *addManualBtn = new QPushButton(tr("Manual…"), this);
-    auto *editBtn = new QPushButton(tr("Editar"), this);
-    auto *startBtn = new QPushButton(tr("Iniciar"), this);
+    auto *editBtn = new QPushButton(tr("Edit"), this);
+    auto *startBtn = new QPushButton(tr("Start"), this);
     auto *stopBtn = new QPushButton(tr("Detener"), this);
     auto *autoBtn = new QPushButton(tr("Auto-reconectar"), this);
-    auto *logBtn = new QPushButton(tr("Ver log"), this);
-    auto *removeBtn = new QPushButton(tr("Eliminar"), this);
+    auto *logBtn = new QPushButton(tr("View log"), this);
+    auto *removeBtn = new QPushButton(tr("Delete"), this);
     buttons->addWidget(addSessionBtn);
     buttons->addWidget(addManualBtn);
     buttons->addWidget(editBtn);
@@ -251,12 +251,12 @@ void TunnelDialog::refreshTable()
             c.forward.listenHost.isEmpty() ? QStringLiteral("127.0.0.1") : c.forward.listenHost)
                                    .arg(c.forward.listenPort);
         m_table->setItem(row, 2, new QTableWidgetItem(listen));
-        QString target = tr("dinámico");
+        QString target = tr("dynamic");
         if (c.forward.type != PortForward::Type::Dynamic)
             target = QStringLiteral("%1:%2").arg(c.forward.targetHost).arg(c.forward.targetPort);
         m_table->setItem(row, 3, new QTableWidgetItem(target));
         m_table->setItem(row, 4, new QTableWidgetItem(QStringLiteral("%1@%2:%3").arg(c.user, c.host).arg(c.port)));
-        m_table->setItem(row, 5, new QTableWidgetItem(c.autoReconnect ? tr("Sí") : tr("No")));
+        m_table->setItem(row, 5, new QTableWidgetItem(c.autoReconnect ? tr("Yes") : tr("No")));
         QString state = qterm2::TunnelManager::stateName(rt.state);
         if (!rt.lastError.isEmpty())
             state += QStringLiteral(" — ") + rt.lastError.left(80);
@@ -288,14 +288,14 @@ void TunnelDialog::addFromSession()
         }
     }
     if (names.isEmpty()) {
-        QMessageBox::information(this, tr("Túneles SSH"),
-                                 tr("No hay reenvíos de puertos configurados en sesiones SSH.\n"
+        QMessageBox::information(this, tr("SSH Tunnels"),
+                                 tr("There are no port forwards configured in SSH sessions.\n"
                                     "Añade reenvíos en el editor de sesión o crea un túnel manual."));
         return;
     }
     bool ok = false;
-    const QString choice = QInputDialog::getItem(this, tr("Agregar túnel"),
-                                                 tr("Reenvío:"), names, 0, false, &ok);
+    const QString choice = QInputDialog::getItem(this, tr("Add tunnel"),
+                                                 tr("Forward:"), names, 0, false, &ok);
     if (!ok) return;
     const int idx = names.indexOf(choice);
     if (idx < 0 || idx >= candidates.size()) return;
@@ -313,7 +313,7 @@ void TunnelDialog::addManual()
     if (dlg.exec() != QDialog::Accepted) return;
     qterm2::TunnelConfig cfg = dlg.config();
     if (cfg.host.trimmed().isEmpty() || cfg.forward.listenPort < 1) {
-        QMessageBox::warning(this, tr("Túnel SSH"), tr("Completa al menos host y puerto de escucha."));
+        QMessageBox::warning(this, tr("SSH Tunnel"), tr("Fill in at least host and listen port."));
         return;
     }
     m_manager->addTunnel(cfg);
@@ -335,7 +335,7 @@ void TunnelDialog::editSelected()
     qterm2::TunnelConfig cfg = dlg.config();
     cfg.id = existing.id;
     if (cfg.host.trimmed().isEmpty() || cfg.forward.listenPort < 1) {
-        QMessageBox::warning(this, tr("Túnel SSH"), tr("Completa al menos host y puerto de escucha."));
+        QMessageBox::warning(this, tr("SSH Tunnel"), tr("Fill in at least host and listen port."));
         return;
     }
     m_manager->updateTunnel(cfg);
@@ -348,7 +348,7 @@ void TunnelDialog::startSelected()
     if (id.isEmpty()) return;
     QString err;
     if (!m_manager->startTunnel(id, &err) && !err.isEmpty())
-        QMessageBox::warning(this, tr("Túnel SSH"), err);
+        QMessageBox::warning(this, tr("SSH Tunnel"), err);
 }
 
 void TunnelDialog::stopSelected()
@@ -390,7 +390,7 @@ void TunnelDialog::showLog()
         if (rt.config.id == id) { text = rt.log.isEmpty() ? tr("(sin registro)") : rt.log; break; }
     }
     QDialog dlg(this);
-    dlg.setWindowTitle(tr("Registro del túnel"));
+    dlg.setWindowTitle(tr("Tunnel log"));
     dlg.resize(760, 420);
     auto *lay = new QVBoxLayout(&dlg);
     auto *edit = new QPlainTextEdit(&dlg);

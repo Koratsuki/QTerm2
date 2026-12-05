@@ -24,7 +24,7 @@ SshAgentDialog::SshAgentDialog(const AgentStatus &status, QWidget *parent,
     , m_status(status)
 {
     ui->setupUi(this);
-    setWindowTitle(tr("Agente SSH"));
+    setWindowTitle(tr("SSH Agent"));
     resize(820, 460);
 
     // Find widgets from the UI or keep members for compatibility
@@ -49,7 +49,7 @@ SshAgentDialog::SshAgentDialog(const AgentStatus &status, QWidget *parent,
     if (m_table) {
         m_table->setColumnCount(4);
         m_table->setHorizontalHeaderLabels({ tr("Bits"), tr("Huella"),
-                                             tr("Tipo"), tr("Comentario") });
+                                             tr("Type"), tr("Comment") });
         m_table->verticalHeader()->setVisible(false);
         m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
         m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -63,7 +63,7 @@ SshAgentDialog::SshAgentDialog(const AgentStatus &status, QWidget *parent,
 
     if (ui->buttonBox) {
         if (ui->buttonBox->button(QDialogButtonBox::Close)) {
-            ui->buttonBox->button(QDialogButtonBox::Close)->setText(tr("Cerrar"));
+            ui->buttonBox->button(QDialogButtonBox::Close)->setText(tr("Close"));
         }
         connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
     }
@@ -94,7 +94,7 @@ void SshAgentDialog::startQuery()
     if (m_refresh)
         m_refresh->setEnabled(false);
     if (m_state)
-        m_state->setText(tr("Consultando el agente SSH…"));
+        m_state->setText(tr("Querying SSH agent…"));
 
     m_watcher = new QFutureWatcher<AgentStatus>(this);
     connect(m_watcher, &QFutureWatcher<AgentStatus>::finished,
@@ -127,11 +127,11 @@ void SshAgentDialog::applyStatus(const AgentStatus &status)
         if (status.available) {
             m_state->setText(status.identities.isEmpty()
                                  ? tr("Agente disponible, sin identidades cargadas.")
-                                 : tr("Agente disponible · %1 identidades.").arg(status.identities.size()));
+                                 : tr("Agent available · %1 identities.").arg(status.identities.size()));
         } else {
             m_state->setText(status.error.isEmpty()
-                                 ? tr("Agente SSH no disponible.")
-                                 : tr("Agente SSH no disponible: %1").arg(status.error));
+                                 ? tr("SSH Agent no disponible.")
+                                 : tr("SSH Agent no disponible: %1").arg(status.error));
         }
     }
 

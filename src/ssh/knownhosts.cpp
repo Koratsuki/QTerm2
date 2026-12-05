@@ -34,14 +34,14 @@ KnownHostsDocument parseKnownHosts(const QString &path, QString *errorMessage)
     const QString expanded = expandHome(path);
     if (!QFileInfo::exists(expanded)) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No existe el archivo %1").arg(expanded);
+            *errorMessage = QStringLiteral("File %1 does not exist").arg(expanded);
         return document;
     }
 
     QFile file(expanded);
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No se pudo leer %1").arg(expanded);
+            *errorMessage = QStringLiteral("Could not read %1").arg(expanded);
         return document;
     }
 
@@ -79,7 +79,7 @@ bool removeKnownHostLines(const QString &path, const QSet<int> &lineNumbers,
     QFile file(expanded);
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No se pudo leer %1").arg(expanded);
+            *errorMessage = QStringLiteral("Could not read %1").arg(expanded);
         return false;
     }
     const QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
@@ -88,7 +88,7 @@ bool removeKnownHostLines(const QString &path, const QSet<int> &lineNumbers,
     const QString backup = backupPathFor(expanded);
     if (!QFile::copy(expanded, backup)) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No se pudo crear la copia %1").arg(backup);
+            *errorMessage = QStringLiteral("Could not create backup %1").arg(backup);
         return false;
     }
 
@@ -102,13 +102,13 @@ bool removeKnownHostLines(const QString &path, const QSet<int> &lineNumbers,
     QSaveFile output(expanded);
     if (!output.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No se pudo escribir %1").arg(expanded);
+            *errorMessage = QStringLiteral("Could not write %1").arg(expanded);
         return false;
     }
     output.write(kept.join(QLatin1Char('\n')).toUtf8());
     if (!output.commit()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No se pudo guardar %1").arg(expanded);
+            *errorMessage = QStringLiteral("Could not save %1").arg(expanded);
         return false;
     }
 

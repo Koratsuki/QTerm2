@@ -32,7 +32,11 @@ signals:
     void favoriteToggleRequested(const QString &id);
     void installKeyRequested(const QString &id);
     void copyCommandRequested(const QString &id);
+    /// Emitted when the user asks to create a new SSH session.
     void newSshRequested();
+    /// Emitted when the user asks to create a new Telnet session.
+    void newTelnetRequested();
+    /// Emitted when the user asks to open a local terminal.
     void newLocalRequested();
     void hideRequested();
 

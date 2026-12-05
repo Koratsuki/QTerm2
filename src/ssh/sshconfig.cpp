@@ -183,7 +183,7 @@ void parseFile(const QString &path, ParseState &state,
 
     QFile file(clean);
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        warnings.append(QStringLiteral("No se pudo leer %1").arg(clean));
+        warnings.append(QStringLiteral("Could not read %1").arg(clean));
         return;
     }
 
@@ -303,7 +303,7 @@ SshConfigDocument parseSshConfig(const QString &path, QString *errorMessage)
     const QString expanded = expandHome(path);
     if (!QFileInfo::exists(expanded)) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No existe el archivo %1").arg(expanded);
+            *errorMessage = QStringLiteral("File %1 does not exist").arg(expanded);
         return document;
     }
 
@@ -422,7 +422,7 @@ bool writeManagedSshConfig(const QString &path, const QString &block,
     QDir dir(info.absolutePath());
     if (!dir.exists() && !dir.mkpath(QStringLiteral("."))) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No se pudo crear %1").arg(dir.absolutePath());
+            *errorMessage = QStringLiteral("Could not create %1").arg(dir.absolutePath());
         return false;
     }
 
@@ -431,7 +431,7 @@ bool writeManagedSshConfig(const QString &path, const QString &block,
         QFile existing(expanded);
         if (!existing.open(QIODevice::ReadOnly)) {
             if (errorMessage)
-                *errorMessage = QStringLiteral("No se pudo leer %1").arg(expanded);
+                *errorMessage = QStringLiteral("Could not read %1").arg(expanded);
             return false;
         }
         content = QString::fromUtf8(existing.readAll());
@@ -440,7 +440,7 @@ bool writeManagedSshConfig(const QString &path, const QString &block,
         const QString backup = backupPathFor(expanded);
         if (!QFile::copy(expanded, backup)) {
             if (errorMessage)
-                *errorMessage = QStringLiteral("No se pudo crear la copia %1").arg(backup);
+                *errorMessage = QStringLiteral("Could not create backup %1").arg(backup);
             return false;
         }
     }
@@ -474,7 +474,7 @@ bool writeManagedSshConfig(const QString &path, const QString &block,
     QSaveFile file(expanded);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No se pudo escribir %1").arg(expanded);
+            *errorMessage = QStringLiteral("Could not write %1").arg(expanded);
         return false;
     }
     // OpenSSH refuses a config writable by group/others (and warns on a
@@ -483,7 +483,7 @@ bool writeManagedSshConfig(const QString &path, const QString &block,
     file.write(output.join(QLatin1Char('\n')).toUtf8());
     if (!file.commit()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No se pudo guardar %1").arg(expanded);
+            *errorMessage = QStringLiteral("Could not save %1").arg(expanded);
         return false;
     }
 

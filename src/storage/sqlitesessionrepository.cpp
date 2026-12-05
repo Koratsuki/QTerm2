@@ -175,7 +175,7 @@ bool SqliteSessionRepository::loadAll(QVector<Session> &sessions, QString *error
     sessions.clear();
     if (!m_database || !m_database->isOpen()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("La base de datos no está abierta.");
+            *errorMessage = QStringLiteral("The database is not open.");
         return false;
     }
 
@@ -217,13 +217,13 @@ bool SqliteSessionRepository::upsert(Session &session, QString *errorMessage)
 {
     if (!m_database || !m_database->isOpen()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("La base de datos no está abierta.");
+            *errorMessage = QStringLiteral("The database is not open.");
         return false;
     }
     if (session.id.trimmed().isEmpty())
         session.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     if (session.name.trimmed().isEmpty())
-        session.name = session.host.trimmed().isEmpty() ? QStringLiteral("Sesión")
+        session.name = session.host.trimmed().isEmpty() ? QStringLiteral("Session")
                                                         : session.host.trimmed();
     if (session.createdAt.isValid())
         session.updatedAt = QDateTime::currentDateTimeUtc();
@@ -310,7 +310,7 @@ bool SqliteSessionRepository::beginTransaction(QString *errorMessage)
         if (errorMessage)
             *errorMessage = m_database && m_database->isOpen()
                                 ? m_database->handle().lastError().text()
-                                : QStringLiteral("La base de datos no está abierta.");
+                                : QStringLiteral("The database is not open.");
         return false;
     }
     return true;
@@ -320,7 +320,7 @@ bool SqliteSessionRepository::commitTransaction(QString *errorMessage)
 {
     if (!m_database || !m_database->isOpen()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("La base de datos no está abierta.");
+            *errorMessage = QStringLiteral("The database is not open.");
         return false;
     }
     if (!m_database->handle().commit()) {
@@ -340,7 +340,7 @@ bool SqliteSessionRepository::remove(const QString &id, QString *errorMessage)
 {
     if (!m_database || !m_database->isOpen()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("La base de datos no está abierta.");
+            *errorMessage = QStringLiteral("The database is not open.");
         return false;
     }
     QSqlQuery query(m_database->handle());
@@ -359,7 +359,7 @@ bool SqliteSessionRepository::markUsed(const QString &id, const QDateTime &when,
 {
     if (!m_database || !m_database->isOpen()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("La base de datos no está abierta.");
+            *errorMessage = QStringLiteral("The database is not open.");
         return false;
     }
     QSqlQuery query(m_database->handle());
@@ -378,7 +378,7 @@ bool SqliteSessionRepository::clearRecentSessions(QString *errorMessage)
 {
     if (!m_database || !m_database->isOpen()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("La base de datos no está abierta.");
+            *errorMessage = QStringLiteral("The database is not open.");
         return false;
     }
     QSqlQuery query(m_database->handle());
@@ -395,7 +395,7 @@ int SqliteSessionRepository::count(QString *errorMessage) const
 {
     if (!m_database || !m_database->isOpen()) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("La base de datos no está abierta.");
+            *errorMessage = QStringLiteral("The database is not open.");
         return -1;
     }
     QSqlQuery query(m_database->handle());

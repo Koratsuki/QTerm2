@@ -1,5 +1,5 @@
 Name:           qterm2
-Version:        1.1.1
+Version:        1.1.3
 Release:        1%{?dist}
 Summary:        Terminal emulator inspired by iTerm2
 

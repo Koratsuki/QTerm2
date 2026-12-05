@@ -20,7 +20,7 @@ CommandPaletteDialog::CommandPaletteDialog(const QVector<qterm2::Command> &comma
 
     m_edit = new QLineEdit(this);
     m_edit->setObjectName(QStringLiteral("CommandPaletteEdit"));
-    m_edit->setPlaceholderText(tr("Escribe un comando, categoría o atajo…"));
+    m_edit->setPlaceholderText(tr("Type a command, category, or shortcut…"));
     m_edit->setClearButtonEnabled(true);
     layout->addWidget(m_edit);
 
@@ -30,7 +30,7 @@ CommandPaletteDialog::CommandPaletteDialog(const QVector<qterm2::Command> &comma
     m_list->setSelectionMode(QAbstractItemView::SingleSelection);
     layout->addWidget(m_list, 1);
 
-    m_hint = new QLabel(tr("Enter para ejecutar · Esc para cerrar"), this);
+    m_hint = new QLabel(tr("Enter to run · Esc to close"), this);
     m_hint->setObjectName(QStringLiteral("CommandPaletteHint"));
     layout->addWidget(m_hint);
 
@@ -104,8 +104,8 @@ void CommandPaletteDialog::applyFilter(const QString &text)
         m_list->setCurrentRow(-1);
 
     m_hint->setText(visible == 0
-                        ? tr("Sin coincidencias · Esc para cerrar")
-                        : tr("%1 comandos · Enter para ejecutar · Esc para cerrar")
+                        ? tr("No matches · Esc to close")
+                        : tr("%1 commands · Enter to run · Esc to close")
                               .arg(visible));
 }
 

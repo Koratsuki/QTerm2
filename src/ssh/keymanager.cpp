@@ -30,7 +30,7 @@ bool ensureSshDirectory(QString *errorMessage)
     const QString dir = sshDirectory();
     if (!QDir().mkpath(dir)) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No se pudo crear %1").arg(dir);
+            *errorMessage = QStringLiteral("Could not create %1").arg(dir);
         return false;
     }
     QFile::setPermissions(dir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
@@ -97,7 +97,7 @@ bool generateEd25519(const QString &privateKeyPath, const QString &comment,
     }
     if (!QDir().mkpath(parentDir)) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No se pudo crear la carpeta destino.");
+            *errorMessage = QStringLiteral("Could not create destination folder.");
         return false;
     }
 
@@ -150,7 +150,7 @@ bool generateEd25519(const QString &privateKeyPath, const QString &comment,
     proc.start();
     if (!proc.waitForStarted(5000)) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No se pudo ejecutar ssh-keygen.");
+            *errorMessage = QStringLiteral("Could not run ssh-keygen.");
         return false;
     }
     if (writePassphraseToStdin) {

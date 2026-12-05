@@ -29,7 +29,7 @@ public:
 
         m_header = new QWidget(this);
         m_header->setObjectName(QStringLiteral("PaneHeader"));
-        m_header->setStyleSheet(QStringLiteral("QWidget#PaneHeader { background: palette(alternate-base); border-bottom: 1px solid palette(mid); }"));
+        // Styling is provided by the global macOS-like theme (QWidget#PaneHeader).
         auto *headerLayout = new QHBoxLayout(m_header);
         headerLayout->setContentsMargins(8, 2, 8, 2);
         headerLayout->setSpacing(4);
@@ -42,7 +42,7 @@ public:
 
         m_closeButton = new QToolButton(this);
         m_closeButton->setIcon(style()->standardIcon(QStyle::SP_TitleBarCloseButton));
-        m_closeButton->setToolTip(tr("Cerrar panel dividido"));
+        m_closeButton->setToolTip(tr("Close split panel"));
         m_closeButton->setAutoRaise(true);
         m_closeButton->setFixedSize(20, 20);
         headerLayout->addWidget(m_closeButton);
@@ -154,7 +154,7 @@ bool TerminalPane::launch(TerminalWidget *terminal, const Session &session,
         dir = QDir::homePath();
     if (!terminal->startProgram(spec.program, spec.args, dir, spec.environment)) {
         if (errorMessage)
-            *errorMessage = tr("No se pudo iniciar %1.").arg(spec.program);
+            *errorMessage = tr("Could not start %1.").arg(spec.program);
         return false;
     }
     return true;
@@ -194,7 +194,7 @@ bool TerminalPane::startCommand(const QString &program, const QStringList &args,
     if (!term->startProgram(program, args, dir)) {
         delete term;
         if (errorMessage)
-            *errorMessage = tr("No se pudo iniciar %1.").arg(program);
+            *errorMessage = tr("Could not start %1.").arg(program);
         return false;
     }
     attachTerminal(term);

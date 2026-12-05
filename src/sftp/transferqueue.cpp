@@ -93,7 +93,7 @@ void TransferQueue::cancel(const QString &id)
     } else if (item.status == TransferStatus::InProgress && m_activeId == id) {
         // Best-effort: mark canceled; running job will finish but we keep state.
         item.status = TransferStatus::Canceled;
-        item.error = tr("Cancelado (la operación en curso puede completar).");
+        item.error = tr("Canceled (the current operation may finish).");
         emit itemUpdated(item);
         emit queueChanged();
     }

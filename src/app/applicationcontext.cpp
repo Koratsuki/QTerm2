@@ -122,8 +122,8 @@ void ApplicationContext::requestPermission(const QString &pluginId, PluginPermis
     const QString permName = pluginPermissionToString(permission);
     const auto answer = QMessageBox::question(
         parent,
-        QObject::tr("Permiso de plugin"),
-        QObject::tr("El plugin «%1» solicita el permiso «%2».\n\n¿Concederlo?")
+        QObject::tr("Plugin permission"),
+        QObject::tr("The plugin \"%1\" requests the \"%2\" permission.\n\nAllow it?")
             .arg(pluginId, permName),
         QMessageBox::Yes | QMessageBox::No,
         QMessageBox::No);
