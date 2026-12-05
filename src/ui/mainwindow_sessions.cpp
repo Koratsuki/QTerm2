@@ -251,8 +251,8 @@ void MainWindow::updateSessionsMenu()
 
     // "New connection" groups remote session types; "New terminal" opens a local shell.
     auto *newConnMenu = m_sessionsMenu->addMenu(tr("New connection"));
-    newConnMenu->addAction(m_actions.value(QStringLiteral("newSsh")));
-    newConnMenu->addAction(m_actions.value(QStringLiteral("newTelnet")));
+    newConnMenu->addAction(tr("SSH"), this, &MainWindow::promptNewSession);
+    newConnMenu->addAction(tr("Telnet"), this, &MainWindow::promptNewTelnetSession);
     m_sessionsMenu->addAction(m_actions.value(QStringLiteral("newLocal")));
     m_sessionsMenu->addSeparator();
     m_sessionsMenu->addAction(m_actions.value(QStringLiteral("importSshConfig")));

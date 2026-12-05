@@ -530,9 +530,10 @@ void MainWindow::buildActions()
 
     add(QStringLiteral("newLocal"), tr("New terminal"),
         { QKeySequence(QStringLiteral("Ctrl+T")) }, [this] { newLocalTab(); });
-    add(QStringLiteral("newSsh"), tr("New SSH connection…"),
+    add(QStringLiteral("newSsh"), tr("New SSH connection"),
+
         { QKeySequence(QStringLiteral("Ctrl+Shift+N")) }, [this] { promptNewSession(); });
-    add(QStringLiteral("newTelnet"), tr("New Telnet connection…"), {}, [this] {
+    add(QStringLiteral("newTelnet"), tr("New Telnet connection"), {}, [this] {
         promptNewTelnetSession();
     });
     add(QStringLiteral("importSshConfig"), tr("Import from ~/.ssh/config…"), {},
