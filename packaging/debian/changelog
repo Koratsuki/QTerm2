@@ -1,11 +1,12 @@
-qterm2 (1.1.13-1) unstable; urgency=medium
+qterm2 (1.1.4-1) unstable; urgency=medium
 
+  * Fix terminal Tab focus so shell autocompletion works
   * Sessions menu: compact New connection submenu (SSH/Telnet labels only)
   * macOS-like Qt Widgets UI refresh (no blur/translucency)
   * English-only UI text and hamburger sidebar toggle fix
   * Session dialog/type fixes (Telnet defaults, connection menu cleanup)
 
- -- Leslie León <koratsuki.nijuusan@gmail.com>  Fri, 04 Dec 2026 12:30:00 -0500
+ -- Leslie León <koratsuki.nijuusan@gmail.com>  Sat, 05 Dec 2026 12:00:00 -0500
 
 qterm2 (1.1.1-1) unstable; urgency=medium
 
