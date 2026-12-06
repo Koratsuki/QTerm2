@@ -72,14 +72,26 @@ jobs:
           # The AppImage must not require Qt installed on the host.  Bundle the
           # shared libraries of the binary and of the Qt libs it pulls in, plus
           # the Qt plugins (platforms, sqldrivers, imageformats, iconengines).
+          # IMPORTANT: never bundle glibc/core loader libs. Bundling them makes the
+          # AppImage depend on the build system's glibc and breaks on other distros.
           mkdir -p AppDir/usr/lib AppDir/usr/plugins
+          copy_lib() {
+            local lib="$1" base
+            base="$(basename "$lib")"
+            case "$base" in
+              libc.so*|libc-*.so|libm.so*|libmvec.so*|libdl.so*|libpthread.so*|librt.so*|ld-linux*.so*|libresolv.so*|libnss_*.so*|libthread_db.so*|libutil.so*|libanl.so*|libBrokenLocale.so*|libSegFault.so*)
+                return 0
+                ;;
+            esac
+            cp -L "$lib" AppDir/usr/lib/ 2>/dev/null || true
+          }
           ldd build/QTerm2 | awk '/=> \// { print $3 }' | while read -r lib; do
-            cp -L "$lib" AppDir/usr/lib/
+            copy_lib "$lib"
           done
           for lib in AppDir/usr/lib/libQt6*.so*; do
             [ -e "$lib" ] || continue
             ldd "$lib" | awk '/=> \// { print $3 }' | while read -r dep; do
-              cp -L "$dep" AppDir/usr/lib/ 2>/dev/null || true
+              copy_lib "$dep"
             done
           done
           QT_PLUGINS_DIR=$(qmake6 -query QT_INSTALL_PLUGINS 2>/dev/null || true)
