@@ -382,7 +382,8 @@ static QString ensureBashInputRc(const QString &existingInputrc)
         // Show command completions on first Tab even on an empty prompt.
         out << "set show-all-if-ambiguous on\n";
         out << "set show-all-if-unmodified on\n";
-        out << "set completion-query-items -1\n";
+        out << "set completion-query-items 999999\n";
+        out << "set page-completions off\n";
         out << "TAB: complete\n";
     }
     return path;
@@ -403,7 +404,8 @@ bool PtyProcess::startShell(const QString &shell, int cols, int rows, const QStr
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
 #ifndef _WIN32
     const QString base = QFileInfo(sh).fileName();
-    if (base == QStringLiteral("bash")) {
+    const bool isBashLike = (base == QStringLiteral("bash") || base == QStringLiteral("sh"));
+    if (isBashLike) {
         // Keep user bash config, but make Tab completion show options on first press
         // (including empty prompt), matching typical Linux console behavior.
         env.insert(QStringLiteral("INPUTRC"), ensureBashInputRc(env.value(QStringLiteral("INPUTRC"))));
@@ -424,6 +426,7 @@ bool PtyProcess::startShell(const QString &shell, int cols, int rows, const QStr
             out << "[[ -f \"$_qterm2_orig_zdotdir/.zshenv\" ]] && source \"$_qterm2_orig_zdotdir/.zshenv\"\n";
             out << "[[ -f \"$_qterm2_orig_zdotdir/.zprofile\" ]] && source \"$_qterm2_orig_zdotdir/.zprofile\"\n";
             out << "[[ -f \"$_qterm2_orig_zdotdir/.zshrc\" ]] && source \"$_qterm2_orig_zdotdir/.zshrc\"\n";
+            out << "export ZDOTDIR=\"$_qterm2_orig_zdotdir\"\n";
             out << "autoload -Uz compinit && compinit -C 2>/dev/null\n";
             out << "setopt AUTO_LIST LIST_AMBIGUOUS NO_MENU_COMPLETE\n";
             out << "function _qterm2_empty_tab() {\n";
@@ -431,7 +434,7 @@ bool PtyProcess::startShell(const QString &shell, int cols, int rows, const QStr
             out << "    local -a _qcmds\n";
             out << "    _qcmds=(${(ko)commands})\n";
             out << "    print\n";
-            out << "    print -rl -- $_qcmds | column\n";
+            out << "    print -rl -- \"${_qcmds[@]}\" | column 2>/dev/null || print -rl -- \"${_qcmds[@]}\"\n";
             out << "    zle reset-prompt\n";
             out << "  else\n";
             out << "    zle expand-or-complete\n";
