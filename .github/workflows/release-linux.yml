@@ -101,6 +101,20 @@ jobs:
           fi
           cp -r "$QT_PLUGINS_DIR"/* AppDir/usr/plugins/
 
+          # Bundle dependencies required by Qt plugins (e.g. xcb/wayland backends).
+          find AppDir/usr/plugins -type f -name '*.so*' | while read -r plugin; do
+            ldd "$plugin" | awk '/=> \// { print $3 }' | while read -r dep; do
+              copy_lib "$dep"
+            done
+          done
+          # One more pass for transitive deps pulled in by plugin dependencies.
+          for lib in AppDir/usr/lib/*.so*; do
+            [ -e "$lib" ] || continue
+            ldd "$lib" | awk '/=> \// { print $3 }' | while read -r dep; do
+              copy_lib "$dep"
+            done
+          done
+
           APPIMAGE_TOOL=appimagetool-x86_64.AppImage
           wget -q https://github.com/AppImage/appimagetool/releases/download/1.9.0/$APPIMAGE_TOOL
           chmod +x $APPIMAGE_TOOL
