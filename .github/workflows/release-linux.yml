@@ -79,7 +79,12 @@ jobs:
             local lib="$1" base
             base="$(basename "$lib")"
             case "$base" in
-              libc.so*|libc-*.so|libm.so*|libmvec.so*|libdl.so*|libpthread.so*|librt.so*|ld-linux*.so*|libresolv.so*|libnss_*.so*|libthread_db.so*|libutil.so*|libanl.so*|libBrokenLocale.so*|libSegFault.so*)
+              # glibc/loader: must come from host.
+              libc.so*|libc-*.so|libm.so*|libmvec.so*|libdl.so*|libpthread.so*|librt.so*|ld-linux*.so*|libresolv.so*|libnss_*.so*|libthread_db.so*|libutil.so*|libanl.so*|libBrokenLocale.so*|libSegFault.so*|\
+              # Graphics driver stack: must match host driver.
+              libGL.so*|libGLX*.so*|libEGL*.so*|libGLdispatch.so*|libOpenGL.so*|libdrm.so*|libgbm.so*|\
+              # Fontconfig is host-specific; bundling it can misread host /etc/fonts.
+              libfontconfig.so*|libfontconfig.so.*)
                 return 0
                 ;;
             esac
