@@ -362,7 +362,7 @@ bool PtyProcess::start(const QString &program, const QStringList &args,
 }
 
 #ifndef _WIN32
-static QString ensureBashInputRc()
+static QString ensureBashInputRc(const QString &existingInputrc)
 {
     const QString dir = QDir::homePath() + QStringLiteral("/.cache/qterm2");
     QDir().mkpath(dir);
@@ -370,13 +370,19 @@ static QString ensureBashInputRc()
     QFile f(path);
     if (f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
         QTextStream out(&f);
-        out << "$include /etc/inputrc\n";
-        const QString user = QDir::homePath() + QStringLiteral("/.inputrc");
-        if (QFileInfo::exists(user))
-            out << "$include " << user << "\n";
+        if (!existingInputrc.isEmpty() && existingInputrc != path
+            && QFileInfo::exists(existingInputrc)) {
+            out << "$include " << existingInputrc << "\n";
+        } else {
+            out << "$include /etc/inputrc\n";
+            const QString user = QDir::homePath() + QStringLiteral("/.inputrc");
+            if (QFileInfo::exists(user))
+                out << "$include " << user << "\n";
+        }
         // Show command completions on first Tab even on an empty prompt.
         out << "set show-all-if-ambiguous on\n";
         out << "set show-all-if-unmodified on\n";
+        out << "set completion-query-items -1\n";
         out << "TAB: complete\n";
     }
     return path;
@@ -400,7 +406,7 @@ bool PtyProcess::startShell(const QString &shell, int cols, int rows, const QStr
     if (base == QStringLiteral("bash")) {
         // Keep user bash config, but make Tab completion show options on first press
         // (including empty prompt), matching typical Linux console behavior.
-        env.insert(QStringLiteral("INPUTRC"), ensureBashInputRc());
+        env.insert(QStringLiteral("INPUTRC"), ensureBashInputRc(env.value(QStringLiteral("INPUTRC"))));
     }
 #else
     Q_UNUSED(env);
