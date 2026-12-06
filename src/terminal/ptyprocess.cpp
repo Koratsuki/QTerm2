@@ -4,6 +4,11 @@
 #include <cstdlib>
 #include <cstring>
 
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QTextStream>
+
 #ifdef _WIN32
 #include <QSocketNotifier>
 #include <QTimer>
@@ -356,6 +361,28 @@ bool PtyProcess::start(const QString &program, const QStringList &args,
     return true;
 }
 
+#ifndef _WIN32
+static QString ensureBashInputRc()
+{
+    const QString dir = QDir::homePath() + QStringLiteral("/.cache/qterm2");
+    QDir().mkpath(dir);
+    const QString path = dir + QStringLiteral("/inputrc");
+    QFile f(path);
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+        QTextStream out(&f);
+        out << "$include /etc/inputrc\n";
+        const QString user = QDir::homePath() + QStringLiteral("/.inputrc");
+        if (QFileInfo::exists(user))
+            out << "$include " << user << "\n";
+        // Show command completions on first Tab even on an empty prompt.
+        out << "set show-all-if-ambiguous on\n";
+        out << "set show-all-if-unmodified on\n";
+        out << "TAB: complete\n";
+    }
+    return path;
+}
+#endif
+
 bool PtyProcess::startShell(const QString &shell, int cols, int rows, const QString &workDir)
 {
     QString sh = shell.trimmed();
@@ -366,7 +393,19 @@ bool PtyProcess::startShell(const QString &shell, int cols, int rows, const QStr
         else
             sh = QStringLiteral("/bin/bash");
     }
-    return start(sh, QStringList(), cols, rows, workDir, QProcessEnvironment::systemEnvironment());
+
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+#ifndef _WIN32
+    const QString base = QFileInfo(sh).fileName();
+    if (base == QStringLiteral("bash")) {
+        // Keep user bash config, but make Tab completion show options on first press
+        // (including empty prompt), matching typical Linux console behavior.
+        env.insert(QStringLiteral("INPUTRC"), ensureBashInputRc());
+    }
+#else
+    Q_UNUSED(env);
+#endif
+    return start(sh, QStringList(), cols, rows, workDir, env);
 }
 
 void PtyProcess::write(const QByteArray &data)

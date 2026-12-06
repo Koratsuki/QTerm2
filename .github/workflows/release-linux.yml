@@ -92,6 +92,11 @@ jobs:
               libfontconfig.so*|libfontconfig.so.*)
                 return 0
                 ;;
+              # xkbcommon reads host X11/locale compose files; bundling can cause
+              # keysym mismatches (e.g. dead_hamza) against host compose tables.
+              libxkbcommon*.so*)
+                return 0
+                ;;
             esac
             cp -L "$lib" AppDir/usr/lib/ 2>/dev/null || true
           }
