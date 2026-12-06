@@ -42,8 +42,10 @@ QString defaultShellPath()
     const QString envShell = QString::fromLocal8Bit(qgetenv("SHELL"));
     if (!envShell.isEmpty() && QFileInfo(envShell).isExecutable())
         return envShell;
-    for (const QString &candidate : { QStringLiteral("/bin/zsh"),
-                                      QStringLiteral("/bin/bash"),
+    for (const QString &candidate : { QStringLiteral("/bin/bash"),
+                                      QStringLiteral("/usr/bin/bash"),
+                                      QStringLiteral("/bin/zsh"),
+                                      QStringLiteral("/usr/bin/zsh"),
                                       QStringLiteral("/bin/sh") }) {
         if (QFileInfo(candidate).isExecutable())
             return candidate;

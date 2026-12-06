@@ -407,6 +407,40 @@ bool PtyProcess::startShell(const QString &shell, int cols, int rows, const QStr
         // Keep user bash config, but make Tab completion show options on first press
         // (including empty prompt), matching typical Linux console behavior.
         env.insert(QStringLiteral("INPUTRC"), ensureBashInputRc(env.value(QStringLiteral("INPUTRC"))));
+    } else if (base == QStringLiteral("zsh")) {
+        // zsh inserts a literal tab on an empty buffer by default. Show command
+        // completions instead (like a typical Linux console with completion).
+        const QString dir = QDir::homePath() + QStringLiteral("/.cache/qterm2");
+        QDir().mkpath(dir);
+        const QString zdot = dir + QStringLiteral("/zsh");
+        QDir().mkpath(zdot);
+        const QString rc = zdot + QStringLiteral("/.zshrc");
+        QFile f(rc);
+        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+            QTextStream out(&f);
+            const QString orig = env.value(QStringLiteral("ZDOTDIR"), QDir::homePath());
+            const QString origEsc = QString(orig).replace("'", "'\\''");
+            out << "_qterm2_orig_zdotdir='" << origEsc << "'\n";
+            out << "[[ -f \"$_qterm2_orig_zdotdir/.zshenv\" ]] && source \"$_qterm2_orig_zdotdir/.zshenv\"\n";
+            out << "[[ -f \"$_qterm2_orig_zdotdir/.zprofile\" ]] && source \"$_qterm2_orig_zdotdir/.zprofile\"\n";
+            out << "[[ -f \"$_qterm2_orig_zdotdir/.zshrc\" ]] && source \"$_qterm2_orig_zdotdir/.zshrc\"\n";
+            out << "autoload -Uz compinit && compinit -C 2>/dev/null\n";
+            out << "setopt AUTO_LIST LIST_AMBIGUOUS NO_MENU_COMPLETE\n";
+            out << "function _qterm2_empty_tab() {\n";
+            out << "  if [[ -z $LBUFFER && -z $RBUFFER ]]; then\n";
+            out << "    local -a _qcmds\n";
+            out << "    _qcmds=(${(ko)commands})\n";
+            out << "    print\n";
+            out << "    print -rl -- $_qcmds | column\n";
+            out << "    zle reset-prompt\n";
+            out << "  else\n";
+            out << "    zle expand-or-complete\n";
+            out << "  fi\n";
+            out << "}\n";
+            out << "zle -N _qterm2_empty_tab\n";
+            out << "bindkey '^I' _qterm2_empty_tab\n";
+        }
+        env.insert(QStringLiteral("ZDOTDIR"), zdot);
     }
 #else
     Q_UNUSED(env);
