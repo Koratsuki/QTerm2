@@ -4,4 +4,7 @@ export PATH="${HERE}/usr/bin:${PATH}"
 export LD_LIBRARY_PATH="${HERE}/usr/lib:${LD_LIBRARY_PATH}"
 export QT_PLUGIN_PATH="${HERE}/usr/plugins:${QT_PLUGIN_PATH}"
 export QML2_IMPORT_PATH="${HERE}/usr/qml:${QML2_IMPORT_PATH}"
+# QTerm2 is a Qt Widgets app (no OpenGL). Avoid noisy GLX/EGL probing issues
+# in AppImage runtime environments.
+export QT_XCB_GL_INTEGRATION="${QT_XCB_GL_INTEGRATION:-none}"
 exec "${HERE}/usr/bin/QTerm2" "$@"
