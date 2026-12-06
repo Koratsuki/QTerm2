@@ -163,6 +163,12 @@ void TerminalWidget::inputMethodEvent(QInputMethodEvent *event)
     event->accept();
 }
 
+bool TerminalWidget::focusNextPrevChild(bool)
+{
+    // The terminal consumes Tab for shell completion; don't let Qt move focus.
+    return false;
+}
+
 // ----------------------------------------------------------------------- mouse
 
 QPoint TerminalWidget::cellFromPixel(const QPoint &pos) const
