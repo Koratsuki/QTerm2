@@ -273,6 +273,87 @@ QByteArray resolveProgram(const QString &program, const QProcessEnvironment &env
     return program.toLocal8Bit(); // execve fails with ENOENT; child exits 127
 }
 
+static QString shellSingleQuote(const QString &value)
+{
+    QString out = value;
+    out.replace(QLatin1Char('\''), QStringLiteral("'\\''"));
+    return QLatin1Char('\'') + out + QLatin1Char('\'');
+}
+
+static QString ensureBashInputRc(const QString &existingInputrc)
+{
+    const QString dir = QDir::homePath() + QStringLiteral("/.cache/qterm2");
+    QDir().mkpath(dir);
+    const QString path = dir + QStringLiteral("/inputrc");
+    QFile f(path);
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+        QTextStream out(&f);
+        if (!existingInputrc.isEmpty() && existingInputrc != path
+            && QFileInfo::exists(existingInputrc)) {
+            out << "$include " << existingInputrc << "\n";
+        } else {
+            out << "$include /etc/inputrc\n";
+            const QString user = QDir::homePath() + QStringLiteral("/.inputrc");
+            if (QFileInfo::exists(user))
+                out << "$include " << user << "\n";
+        }
+        // On an empty prompt, Tab should list available commands (like a Linux
+        // console) instead of inserting literal tab spaces.
+        out << "set show-all-if-ambiguous on\n";
+        out << "set show-all-if-unmodified on\n";
+        out << "set completion-query-items -1\n";
+        out << "set page-completions off\n";
+        out << "set disable-completion off\n";
+        out << "TAB: complete\n";
+        out << "\"\\C-i\": complete\n";
+    }
+    return path;
+}
+
+static QString ensureZshDotDir(const QString &existingZdotDir)
+{
+    const QString dir = QDir::homePath() + QStringLiteral("/.cache/qterm2");
+    QDir().mkpath(dir);
+    const QString zdot = dir + QStringLiteral("/zsh");
+    QDir().mkpath(zdot);
+    const QString rc = zdot + QStringLiteral("/.zshrc");
+    QFile f(rc);
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+        QTextStream out(&f);
+        const QString orig = existingZdotDir.isEmpty() ? QDir::homePath() : existingZdotDir;
+        out << "_qterm2_orig_zdotdir=" << shellSingleQuote(orig) << "\n";
+        out << "[[ -f \"$_qterm2_orig_zdotdir/.zshenv\" ]] && source \"$_qterm2_orig_zdotdir/.zshenv\"\n";
+        out << "[[ -f \"$_qterm2_orig_zdotdir/.zprofile\" ]] && source \"$_qterm2_orig_zdotdir/.zprofile\"\n";
+        out << "[[ -f \"$_qterm2_orig_zdotdir/.zshrc\" ]] && source \"$_qterm2_orig_zdotdir/.zshrc\"\n";
+        out << "export ZDOTDIR=\"$_qterm2_orig_zdotdir\"\n";
+        out << "autoload -Uz compinit && compinit -C 2>/dev/null\n";
+        out << "setopt AUTO_LIST LIST_AMBIGUOUS NO_MENU_COMPLETE NO_LIST_BEEP\n";
+        out << "function _qterm2_empty_tab() {\n";
+        out << "  if [[ -z ${BUFFER//[[:space:]]/} ]]; then\n";
+        out << "    local -a _qcmds\n";
+        out << "    _qcmds=(${(ko)commands})\n";
+        out << "    print\n";
+        out << "    print -rl -- \"${_qcmds[@]}\" | column 2>/dev/null || print -rl -- \"${_qcmds[@]}\"\n";
+        out << "    BUFFER=''\n";
+        out << "    CURSOR=0\n";
+        out << "    zle reset-prompt\n";
+        out << "  else\n";
+        out << "    zle expand-or-complete\n";
+        out << "  fi\n";
+        out << "}\n";
+        out << "zle -N _qterm2_empty_tab\n";
+        out << "function _qterm2_rebind_tab() {\n";
+        out << "  bindkey -e '^I' _qterm2_empty_tab 2>/dev/null\n";
+        out << "  bindkey -M emacs '^I' _qterm2_empty_tab 2>/dev/null\n";
+        out << "  bindkey -M viins '^I' _qterm2_empty_tab 2>/dev/null\n";
+        out << "  bindkey '^I' _qterm2_empty_tab 2>/dev/null\n";
+        out << "}\n";
+        out << "_qterm2_rebind_tab\n";
+        out << "precmd_functions=(${precmd_functions:#_qterm2_rebind_tab} _qterm2_rebind_tab)\n";
+    }
+    return zdot;
+}
+
 } // namespace
 
 PtyProcess::PtyProcess(QObject *parent) : QObject(parent)
@@ -302,6 +383,20 @@ bool PtyProcess::start(const QString &program, const QStringList &args,
     QProcessEnvironment childEnv = env;
     if (!childEnv.contains(QStringLiteral("TERM")))
         childEnv.insert(QStringLiteral("TERM"), QStringLiteral("xterm-256color"));
+
+    // For interactive local shells, make Tab on an empty prompt show command
+    // completions (like a Linux console) instead of inserting literal tabs/spaces.
+    // Normal local tabs launch through this path (SessionLauncher -> startProgram()).
+    QStringList launchArgs = args;
+    if (launchArgs.isEmpty()) {
+        const QString base = QFileInfo(program).fileName();
+        if (base == QStringLiteral("bash") || base == QStringLiteral("sh")) {
+            childEnv.insert(QStringLiteral("INPUTRC"), ensureBashInputRc(childEnv.value(QStringLiteral("INPUTRC"))));
+        } else if (base == QStringLiteral("zsh")) {
+            childEnv.insert(QStringLiteral("ZDOTDIR"), ensureZshDotDir(childEnv.value(QStringLiteral("ZDOTDIR"))));
+        }
+    }
+
     const QStringList envKeys = childEnv.keys();
     QVector<QByteArray> envStorage;
     envStorage.reserve(envKeys.size());
@@ -309,9 +404,9 @@ bool PtyProcess::start(const QString &program, const QStringList &args,
         envStorage.append(key.toLocal8Bit() + '=' + childEnv.value(key).toLocal8Bit());
 
     QVector<QByteArray> argStorage;
-    argStorage.reserve(args.size() + 1);
+    argStorage.reserve(launchArgs.size() + 1);
     argStorage.append(resolveProgram(program, childEnv));
-    for (const QString &arg : args)
+    for (const QString &arg : launchArgs)
         argStorage.append(arg.toLocal8Bit());
 
     QVector<char *> argPtrs;
@@ -361,35 +456,6 @@ bool PtyProcess::start(const QString &program, const QStringList &args,
     return true;
 }
 
-#ifndef _WIN32
-static QString ensureBashInputRc(const QString &existingInputrc)
-{
-    const QString dir = QDir::homePath() + QStringLiteral("/.cache/qterm2");
-    QDir().mkpath(dir);
-    const QString path = dir + QStringLiteral("/inputrc");
-    QFile f(path);
-    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
-        QTextStream out(&f);
-        if (!existingInputrc.isEmpty() && existingInputrc != path
-            && QFileInfo::exists(existingInputrc)) {
-            out << "$include " << existingInputrc << "\n";
-        } else {
-            out << "$include /etc/inputrc\n";
-            const QString user = QDir::homePath() + QStringLiteral("/.inputrc");
-            if (QFileInfo::exists(user))
-                out << "$include " << user << "\n";
-        }
-        // Show command completions on first Tab even on an empty prompt.
-        out << "set show-all-if-ambiguous on\n";
-        out << "set show-all-if-unmodified on\n";
-        out << "set completion-query-items 999999\n";
-        out << "set page-completions off\n";
-        out << "TAB: complete\n";
-    }
-    return path;
-}
-#endif
-
 bool PtyProcess::startShell(const QString &shell, int cols, int rows, const QString &workDir)
 {
     QString sh = shell.trimmed();
@@ -402,52 +468,6 @@ bool PtyProcess::startShell(const QString &shell, int cols, int rows, const QStr
     }
 
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-#ifndef _WIN32
-    const QString base = QFileInfo(sh).fileName();
-    const bool isBashLike = (base == QStringLiteral("bash") || base == QStringLiteral("sh"));
-    if (isBashLike) {
-        // Keep user bash config, but make Tab completion show options on first press
-        // (including empty prompt), matching typical Linux console behavior.
-        env.insert(QStringLiteral("INPUTRC"), ensureBashInputRc(env.value(QStringLiteral("INPUTRC"))));
-    } else if (base == QStringLiteral("zsh")) {
-        // zsh inserts a literal tab on an empty buffer by default. Show command
-        // completions instead (like a typical Linux console with completion).
-        const QString dir = QDir::homePath() + QStringLiteral("/.cache/qterm2");
-        QDir().mkpath(dir);
-        const QString zdot = dir + QStringLiteral("/zsh");
-        QDir().mkpath(zdot);
-        const QString rc = zdot + QStringLiteral("/.zshrc");
-        QFile f(rc);
-        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
-            QTextStream out(&f);
-            const QString orig = env.value(QStringLiteral("ZDOTDIR"), QDir::homePath());
-            const QString origEsc = QString(orig).replace("'", "'\\''");
-            out << "_qterm2_orig_zdotdir='" << origEsc << "'\n";
-            out << "[[ -f \"$_qterm2_orig_zdotdir/.zshenv\" ]] && source \"$_qterm2_orig_zdotdir/.zshenv\"\n";
-            out << "[[ -f \"$_qterm2_orig_zdotdir/.zprofile\" ]] && source \"$_qterm2_orig_zdotdir/.zprofile\"\n";
-            out << "[[ -f \"$_qterm2_orig_zdotdir/.zshrc\" ]] && source \"$_qterm2_orig_zdotdir/.zshrc\"\n";
-            out << "export ZDOTDIR=\"$_qterm2_orig_zdotdir\"\n";
-            out << "autoload -Uz compinit && compinit -C 2>/dev/null\n";
-            out << "setopt AUTO_LIST LIST_AMBIGUOUS NO_MENU_COMPLETE\n";
-            out << "function _qterm2_empty_tab() {\n";
-            out << "  if [[ -z $LBUFFER && -z $RBUFFER ]]; then\n";
-            out << "    local -a _qcmds\n";
-            out << "    _qcmds=(${(ko)commands})\n";
-            out << "    print\n";
-            out << "    print -rl -- \"${_qcmds[@]}\" | column 2>/dev/null || print -rl -- \"${_qcmds[@]}\"\n";
-            out << "    zle reset-prompt\n";
-            out << "  else\n";
-            out << "    zle expand-or-complete\n";
-            out << "  fi\n";
-            out << "}\n";
-            out << "zle -N _qterm2_empty_tab\n";
-            out << "bindkey '^I' _qterm2_empty_tab\n";
-        }
-        env.insert(QStringLiteral("ZDOTDIR"), zdot);
-    }
-#else
-    Q_UNUSED(env);
-#endif
     return start(sh, QStringList(), cols, rows, workDir, env);
 }
 
