@@ -334,6 +334,7 @@ static QString ensureZshDotDir(const QString &existingZdotDir)
         out << "    local -a _qcmds\n";
         out << "    _qcmds=(${(ko)commands})\n";
         out << "    local _page=40 _total=${#_qcmds[@]} _i=1 _ans\n";
+        out << "    zle -I\n";
         out << "    print\n";
         out << "    while (( _i <= _total )); do\n";
         out << "      local _end=$((_i + _page - 1))\n";
@@ -342,8 +343,8 @@ static QString ensureZshDotDir(const QString &existingZdotDir)
         out << "      _i=$((_end + 1))\n";
         out << "      if (( _i <= _total )); then\n";
         out << "        print -n -- \"[more]\"\n";
-        out << "        read -k 1 _ans || true\n";
-        out << "        print\n";
+        out << "        read -k 1 -s _ans </dev/tty 2>/dev/null || read -k 1 -s _ans 2>/dev/null || true\n";
+        out << "        print -r -- ''\n";
         out << "        [[ \"$_ans\" == $'\\e' || \"$_ans\" == 'q' || \"$_ans\" == 'Q' ]] && break\n";
         out << "      fi\n";
         out << "    done\n";
