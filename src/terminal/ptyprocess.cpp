@@ -298,11 +298,12 @@ static QString ensureBashInputRc(const QString &existingInputrc)
                 out << "$include " << user << "\n";
         }
         // On an empty prompt, Tab should list available commands (like a Linux
-        // console) instead of inserting literal tab spaces.
+        // console) instead of inserting literal tab spaces. Use paging so long
+        // command lists don't flood the screen.
         out << "set show-all-if-ambiguous on\n";
         out << "set show-all-if-unmodified on\n";
-        out << "set completion-query-items -1\n";
-        out << "set page-completions off\n";
+        out << "set completion-query-items 50\n";
+        out << "set page-completions on\n";
         out << "set disable-completion off\n";
         out << "TAB: complete\n";
         out << "\"\\C-i\": complete\n";
@@ -332,8 +333,20 @@ static QString ensureZshDotDir(const QString &existingZdotDir)
         out << "  if [[ -z ${BUFFER//[[:space:]]/} ]]; then\n";
         out << "    local -a _qcmds\n";
         out << "    _qcmds=(${(ko)commands})\n";
+        out << "    local _page=40 _total=${#_qcmds[@]} _i=1 _ans\n";
         out << "    print\n";
-        out << "    print -rl -- \"${_qcmds[@]}\" | column 2>/dev/null || print -rl -- \"${_qcmds[@]}\"\n";
+        out << "    while (( _i <= _total )); do\n";
+        out << "      local _end=$((_i + _page - 1))\n";
+        out << "      (( _end > _total )) && _end=$_total\n";
+        out << "      print -rl -- \"${(@)_qcmds[_i,_end]}\"\n";
+        out << "      _i=$((_end + 1))\n";
+        out << "      if (( _i <= _total )); then\n";
+        out << "        print -n -- \"[more]\"\n";
+        out << "        read -k 1 _ans || true\n";
+        out << "        print\n";
+        out << "        [[ \"$_ans\" == $'\\e' || \"$_ans\" == 'q' || \"$_ans\" == 'Q' ]] && break\n";
+        out << "      fi\n";
+        out << "    done\n";
         out << "    BUFFER=''\n";
         out << "    CURSOR=0\n";
         out << "    zle reset-prompt\n";
